@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.7.2]
+
+### Changed
+
+- The harbor card fill is teal, restoring the 1.7.0 palette.
+
 ## [1.7.1]
 
 ### Changed
