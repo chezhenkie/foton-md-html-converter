@@ -2,10 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
-## [Unreleased]
+## [1.7.0]
 
 ### Changed
 
+- The harbor theme card fill is teal instead of neutral grey, so the card sits in the navy and teal palette.
+- The README states that the nine theme names are shared with the simpleflow diagram skill, so a theme chosen in either tool carries into the other through a link.
 - The crate root moved into `src/`: `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `.cargo/config.toml` sit beside the sources, and cargo commands run from `src`. CI uses `src` as its working directory.
 
 ## [1.6.0]

@@ -1,6 +1,6 @@
 # Markdown to styled HTML
 
-![version 1.6.0](https://img.shields.io/badge/version-1.6.0-blue) ![platforms Windows, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue) ![license MIT](https://img.shields.io/badge/license-MIT-blue)
+![version 1.7.0](https://img.shields.io/badge/version-1.7.0-blue) ![platforms Windows, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue) ![license MIT](https://img.shields.io/badge/license-MIT-blue)
 
 `foton-md-html-converter` reads Markdown and plain text files and writes a finished HTML page for each one. The page is a single self-contained file: styles, scripts, toolbar and themes are inside it, so it opens from a local folder or a share without fetching anything. The HTML lands in the same folder as its source. The converter is a native binary with no runtime, package manager or configuration file.
 
@@ -12,7 +12,7 @@
 
 ## Shared themes
 
-Pages built by the [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) use the same nine theme names, so a theme chosen in either tool is applied on pages made by the other when the reader follows a link between them.
+Pages built by the [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) use the same nine theme names. Links between a diagram page and a converted page carry the mode and both names, not colors, and each page resolves them through its own theme table, so a theme chosen on a diagram index opens on a converted page and a choice made there returns to the diagram pages.
 
 ## Page
 
