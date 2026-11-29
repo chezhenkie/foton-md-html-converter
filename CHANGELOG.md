@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.7.1]
+
+### Changed
+
+- The harbor card fill returns to the document palette. Theme names are shared with the simpleflow diagram skill; palette values are not.
+
 ## [1.7.0]
 
 ### Changed

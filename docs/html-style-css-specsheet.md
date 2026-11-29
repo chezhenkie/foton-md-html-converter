@@ -11,7 +11,7 @@ A theme is a name, a mode and six values: page background, card fill, ink, muted
 | Theme | Mode | `bg` | `card` | `ink` | `muted` | `line` | `accent` |
 |---|---|---|---|---|---|---|---|
 | github | dark | `#0D1117` | `#010409` | `#C9D1D9` | `#8B949E` | `#6E7681` | `#3B82F6` |
-| harbor | dark | `#0F1A2B` | `#143231` | `#C9C9C9` | `#999999` | `#737373` | `#4FD1C5` |
+| harbor | dark | `#0F1A2B` | `#212121` | `#C9C9C9` | `#999999` | `#737373` | `#4FD1C5` |
 | solarized | dark | `#002B36` | `#073642` | `#9DB0B0` | `#8FA5AA` | `#93A1A1` | `#D96F3C` |
 | oledblack | dark | `#000000` | `#1A1A1A` | `#EDEDED` | `#A8A8A8` | `#6E6E6E` | `#D4D4D4` |
 | ayu | dark | `#0B0E14` | `#0F131A` | `#BFBDB6` | `#59C2FF` | `#6C7380` | `#E6B450` |
