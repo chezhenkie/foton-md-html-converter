@@ -10,6 +10,10 @@
 - The Markdown subset covers headings, emphasis, inline code, links, tables, lists, callouts and fenced code.
 - The Windows release build is a silent GUI program; the Linux build prints progress. Both report through exit codes.
 
+## Shared themes
+
+Pages built by the [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) use the same nine theme names, so a theme chosen in either tool is applied on pages made by the other when the reader follows a link between them.
+
 ## Page
 
 Every generated page carries the same offline toolbar: the back button sits at the far left, the other controls stay at the top right.
