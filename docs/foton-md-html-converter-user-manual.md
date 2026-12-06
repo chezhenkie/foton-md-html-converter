@@ -9,7 +9,7 @@ page always appears in the same folder as the source file, right next to it.
 ## Drag and drop (easiest way)
 
 Select one or more `.md` / `.txt` files, or entire folders, in File Explorer
-and drop them onto `foton-md-html-converter-x64.exe`.
+and drop them onto the converter executable.
 
 - Every dropped file gets its own HTML page beside it.
 - A dropped folder converts every `.md` / `.txt` file inside it (that folder
