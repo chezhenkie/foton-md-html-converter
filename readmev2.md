@@ -43,13 +43,13 @@ Brightness at +2 and saturation at -1:
 
 <img src="docs/readme-sliders.png" width="360" alt="Brightness at 2 and saturation at -1">
 
+Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode and both theme names plus a `via` marker; font, sliders and print reset on load. A page opened without a query follows the OS mode. A URL query `?mode=dark&dark=harbor&light=orng` opens a page in that state.
+
 ### Print
 
 `print friendly` replaces the current theme with a fixed print palette: white paper, black text and rules. The control stays on screen; a real print uses the same palette and leaves the toolbar out.
 
 <img src="docs/readme-bar-print.png" width="800" alt="Toolbar with print friendly switched on">
-
-Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode and both theme names plus a `via` marker; font, sliders and print reset on load. A page opened without a query follows the OS mode. A URL query `?mode=dark&dark=harbor&light=orng` opens a page in that state.
 
 ## Install
 
