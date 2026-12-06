@@ -8,6 +8,9 @@ REPO-HANDOVER-MANUAL.md
 # Rust build artifacts
 /src/target
 
+# Local release downloads
+/releases/
+
 # Archives
 *.zip
 

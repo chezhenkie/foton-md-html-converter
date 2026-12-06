@@ -53,7 +53,7 @@ Nothing is stored. A mode or theme pick rewrites the current history entry, so B
 
 ## Install
 
-Download the binary from the [latest release](https://github.com/chezhenkie/foton-md-html-converter/releases/latest), or take the same file from `releases/`. Copy it anywhere; there is nothing else to install.
+Download the binary from the [latest release](https://github.com/chezhenkie/foton-md-html-converter/releases/latest). Copy it anywhere; there is nothing else to install.
 
 | Platform | File | Notes |
 |---|---|---|
