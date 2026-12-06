@@ -25,8 +25,9 @@ jobs:
         working-directory: src
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.98.0
           components: rustfmt, clippy
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
@@ -63,7 +64,7 @@ jobs:
             bin: foton-md-html-converter-x64.exe
             asset: foton-md-html-converter-arm64.exe
             rustflags: "-C target-feature=+crt-static"
-          - os: macos-14
+          - os: macos-latest
             platform: macos-arm64
             target: aarch64-apple-darwin
             bin: foton-md-html-converter-x64
@@ -75,8 +76,9 @@ jobs:
         working-directory: src
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.98.0
           targets: ${{ matrix.target }}
       - run: cargo test --release --locked --target ${{ matrix.target }}
         env:
