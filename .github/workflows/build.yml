@@ -7,44 +7,161 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  linux:
-    runs-on: ubuntu-latest
+  check:
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: src
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
-      - run: cargo build --release --target x86_64-unknown-linux-musl
+
+  build:
+    name: build (${{ matrix.platform }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x64
+            target: x86_64-unknown-linux-musl
+            bin: foton-md-html-converter-x64
+            asset: foton-md-html-converter-linux-x64
+            rustflags: ""
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            target: aarch64-unknown-linux-musl
+            bin: foton-md-html-converter-x64
+            asset: foton-md-html-converter-linux-arm64
+            rustflags: ""
+          - os: windows-latest
+            platform: windows-x64
+            target: x86_64-pc-windows-msvc
+            bin: foton-md-html-converter-x64.exe
+            asset: foton-md-html-converter-x64.exe
+            rustflags: "-C target-feature=+crt-static"
+          - os: windows-11-arm
+            platform: windows-arm64
+            target: aarch64-pc-windows-msvc
+            bin: foton-md-html-converter-x64.exe
+            asset: foton-md-html-converter-arm64.exe
+            rustflags: "-C target-feature=+crt-static"
+          - os: macos-14
+            platform: macos-arm64
+            target: aarch64-apple-darwin
+            bin: foton-md-html-converter-x64
+            asset: foton-md-html-converter-macos-arm64
+            rustflags: ""
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo test --release --locked --target ${{ matrix.target }}
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+
+      - name: smoke
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          printf '# Smoke\n\n## Section\n\nBody with **bold**.\n' > smoke.md
+          "./target/${{ matrix.target }}/release/${{ matrix.bin }}" --target smoke.md
+          test -f smoke.html
+          grep -q "harbor:{bg" smoke.html
+
+      - name: smoke
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Set-Content -Path smoke.md -Value "# Smoke`n`n## Section`n`nBody with **bold**." -Encoding ascii
+          $bin = "target/${{ matrix.target }}/release/${{ matrix.bin }}"
+          $p = Start-Process -FilePath $bin -ArgumentList "--target", "smoke.md" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "smoke conversion exited $($p.ExitCode)" }
+          if (-not (Select-String -Path smoke.html -Pattern 'harbor:\{bg')) {
+            throw "smoke output is missing the harbor theme"
+          }
+
+      - name: stage artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+
+      - name: version metadata
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$').Matches[0].Groups[1].Value
+          $asset = "dist/${{ matrix.asset }}"
+          $vi = (Get-Item $asset).VersionInfo
+          if ($vi.FileVersion -ne "$ver.0" -or $vi.ProductVersion -ne "$ver.0") {
+            throw "version metadata mismatch: file=$($vi.FileVersion) product=$($vi.ProductVersion) expected=$ver.0"
+          }
+          $raw = '{0}.{1}.{2}.{3}' -f $vi.FileMajorPart, $vi.FileMinorPart, $vi.FileBuildPart, $vi.FilePrivatePart
+          if ($raw -ne "$ver.0") {
+            throw "numeric FILEVERSION mismatch: $raw, expected $ver.0"
+          }
+
       - uses: actions/upload-artifact@v4
         with:
-          name: foton-md-html-converter-linux-musl
-          path: src/target/x86_64-unknown-linux-musl/release/foton-md-html-converter-x64
-          # Without this the artifact inherits the repo default of 90 days and
-          # every PR run piles up against the 500 MB account quota.
+          name: foton-${{ matrix.platform }}
+          path: src/dist/*
+          if-no-files-found: error
           retention-days: 7
 
-  windows:
+  windows-installers:
+    name: windows-installers
+    needs: build
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: src
-    env:
-      RUSTFLAGS: "-C target-feature=+crt-static"
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-      - run: cargo build --release
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: foton-windows-*
+          merge-multiple: true
+
+      - name: install Inno Setup
         shell: pwsh
+        run: |
+          choco upgrade innosetup --yes --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found: $iscc" }
+          (Get-Item $iscc).VersionInfo.FileVersion
+
+      - name: build installers
+        shell: pwsh
+        run: ./installer/build-installers.ps1 -DistDir dist -OutDir out
+
       - uses: actions/upload-artifact@v4
         with:
-          name: foton-md-html-converter-windows
-          path: src/target/release/foton-md-html-converter-x64.exe
+          name: foton-windows-installers
+          path: out/*
+          if-no-files-found: error
           retention-days: 7

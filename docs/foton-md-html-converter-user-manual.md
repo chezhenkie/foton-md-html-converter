@@ -2,9 +2,9 @@
 
 This little tool turns Markdown (`.md`) and plain text (`.txt`) files into
 finished HTML pages. Each page is a single self-contained file: the styling,
-the color themes, and the toolbar are all inside it. No installation, no
-settings files, no internet connection. The generated page always appears in
-the same folder as the source file, right next to it.
+the color themes, and the toolbar are all inside it. No settings files and no
+internet connection are needed; the Windows setup is optional. The generated
+page always appears in the same folder as the source file, right next to it.
 
 ## Drag and drop (easiest way)
 
@@ -15,8 +15,8 @@ and drop them onto `foton-md-html-converter-x64.exe`.
 - A dropped folder converts every `.md` / `.txt` file inside it (that folder
   only, no subfolders).
 - A bad item (wrong file type, missing file, empty folder) is skipped; the
-  rest still convert. On Windows no window or text appears; on Linux errors
-  are printed to the terminal.
+  rest still convert. On Windows no window or text appears; on Linux and
+  macOS errors are printed to the terminal.
 - The drag-and-drop mode cannot pass a kicker label; use the command line if
   you want one.
 
@@ -28,9 +28,9 @@ and dropping fresh notes next to it.
 
 ## Command line
 
-The Windows exe is a windowless GUI program: it opens no console and prints
-nothing in any mode. The Linux build is a normal terminal tool and prints
-progress and error lines. Both set an exit code scripts can read: 0 when
+The Windows builds are windowless GUI programs: they open no console and print
+nothing in any mode. The Linux and macOS builds are normal terminal tools and
+print progress and error lines. All set an exit code scripts can read: 0 when
 everything converted, 1 when anything failed.
 
     foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]

@@ -8,7 +8,7 @@
 - Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
 - Page: nine themes, light and dark modes, print colors, a serif/sans switch, a back button, brightness and saturation.
 - Markdown: headings, emphasis, inline code, links, tables, lists, callouts and fenced blocks.
-- Platforms: Windows x86_64 and Linux x86_64. The Windows build is a silent GUI program.
+- Platforms: Windows x86_64 and ARM64, Linux x86_64 and ARM64, macOS Apple Silicon. The Windows builds are silent GUI programs.
 
 ## Themes
 
@@ -58,21 +58,35 @@ Download the binary from the [latest release](https://github.com/chezhenkie/foto
 | Platform | File | Notes |
 |---|---|---|
 | Windows x86_64 | `foton-md-html-converter-x64.exe` | GUI subsystem, no console window |
-| Linux x86_64 | `foton-md-html-converter-linux-x64` | static musl, runs on any x86_64 distribution |
+| Windows ARM64 | `foton-md-html-converter-arm64.exe` | native ARM64, same GUI behavior |
+| Linux x86_64 | `foton-md-html-converter-linux-x64` | static musl, no glibc dependency |
+| Linux ARM64 | `foton-md-html-converter-linux-arm64` | static musl ARM64 |
+| macOS Apple Silicon | `foton-md-html-converter-macos-arm64` | ad-hoc signed, not notarized |
+
+The Windows setup executables install per-user, without an admin prompt, to `%LOCALAPPDATA%\Programs\foton-md-html-converter`. They add a Start Menu entry and an uninstaller, and optionally add the folder to the user PATH. `foton-md-html-converter-windows-x64-setup.exe` and `foton-md-html-converter-windows-aarch64-setup.exe` share one AppId, so a change of architecture upgrades in place. For a silent install run the setup with `/VERYSILENT`; add `/TASKS=` to skip the PATH entry.
 
 On Linux, mark the downloaded file executable:
 
 ```sh
-chmod +x foton-md-html-converter-linux-x64
+chmod +x foton-md-html-converter-linux-x64 foton-md-html-converter-linux-arm64
 ```
 
-Building from source needs Rust 1.98.0 and the targets in `rust-toolchain.toml`. Run cargo from `src`:
+The macOS binary is ad-hoc signed and not notarized. On first launch, right-click the file and choose Open, or remove the quarantine flag:
+
+```sh
+xattr -d com.apple.quarantine foton-md-html-converter-macos-arm64
+```
+
+Building from source needs Rust 1.98.0. Add the target with `rustup target add <target>`; the pinned local targets are in `rust-toolchain.toml`. Run cargo from `src`:
 
 ```sh
 cd src
 cargo build --release --target x86_64-pc-windows-gnu
 cargo build --release --target x86_64-unknown-linux-musl
+cargo build --release --target aarch64-unknown-linux-musl
 ```
+
+The Windows ARM64 build needs the ARM64 MSVC tools and `--target aarch64-pc-windows-msvc`; the macOS build needs a macOS host and `--target aarch64-apple-darwin`. CI builds all five targets and both installers.
 
 ## Use
 
@@ -111,7 +125,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 
 A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. The first `#` heading becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file name. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
 
-The Windows exe opens no console and prints nothing. The Linux build prints the folder, one line per converted file and an error line per failure. Both return 0 when every input converted and 1 when any failed.
+The Windows builds open no console and print nothing. The Linux and macOS builds print the folder, one line per converted file and an error line per failure. All return 0 when every input converted and 1 when any failed.
 
 ## Markdown
 
@@ -139,6 +153,7 @@ The Windows exe opens no console and prints nothing. The Linux build prints the 
 | `src/css/`, `src/js/` | Embedded page styles and scripts |
 | `src/io/` | Folder scan and per-file conversion |
 | `src/build.rs` | Windows version resource and icon |
+| `installer/` | Inno Setup script and the per-user setup builder |
 | `docs/` | Specsheet, manuals, benchmark and demo |
 | `.github/workflows/build.yml` | Format, lint, test and both builds |
 
@@ -153,7 +168,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-The suite has 48 tests covering the parser, escaping, page assembly, toolbar controls, the back button, the theme query and folder scan. CI runs the three commands on Linux and Windows, builds the musl and Windows binaries, and uploads each as an artifact kept for seven days.
+The suite has 48 tests covering the parser, escaping, page assembly, toolbar controls, the back button, the theme query and folder scan. CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
 
 ## Limits
 
@@ -163,7 +178,8 @@ The suite has 48 tests covering the parser, escaping, page assembly, toolbar con
 - Nested lists flatten to one level. Images, reference links, footnotes and underscore emphasis are outside the parser.
 - Fenced blocks render as escaped code; there is no diagram rendering.
 - Settings are per view and reset on reload, except the mode and both theme names: a user change keeps them in the current history entry, and a query carries them to linked pages. Font, sliders and print reset. The page stores nothing.
-- Prebuilt files cover x86_64 Windows and Linux. There is no macOS or ARM build.
+- Prebuilt files cover Windows x86_64 and ARM64, Linux x86_64 and ARM64, and macOS Apple Silicon. There is no macOS Intel or 32-bit build.
+- The macOS binary is ad-hoc signed and not notarized, so Gatekeeper asks for approval on first launch.
 - A Windows shell does not wait for a GUI program. Scripts start the exe with `Start-Process -Wait` or `start /wait` before reading the exit code.
 
 ## License

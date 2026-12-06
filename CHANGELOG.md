@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.9.0]
+
+### Added
+
+- Native Windows ARM64 and Linux ARM64 builds, plus a macOS Apple Silicon build.
+- Per-user Windows installers for x64 and ARM64: no admin prompt, Start Menu entry, optional PATH entry and an uninstaller registered in Settings.
+
+### Changed
+
+- CI builds the five binaries and both installers from a matrix of Linux, Windows and macOS runners.
+
 ## [1.8.0]
 
 ### Changed

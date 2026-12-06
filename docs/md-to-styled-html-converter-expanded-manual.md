@@ -157,13 +157,16 @@ Run these from the `src` directory.
 
 | Target | Command | Binary |
 |---|---|---|
-| Windows (MSVC) | `cargo build --release` | `src/target/release/foton-md-html-converter-x64.exe` |
-| Linux (musl, static) | `cargo build --release --target x86_64-unknown-linux-musl` | `src/target/x86_64-unknown-linux-musl/release/foton-md-html-converter-x64` |
+| Windows x86_64 (MSVC) | `cargo build --release --target x86_64-pc-windows-msvc` | `src/target/x86_64-pc-windows-msvc/release/foton-md-html-converter-x64.exe` |
+| Windows ARM64 (MSVC) | `cargo build --release --target aarch64-pc-windows-msvc` | `src/target/aarch64-pc-windows-msvc/release/foton-md-html-converter-x64.exe` |
+| Linux x86_64 (musl, static) | `cargo build --release --target x86_64-unknown-linux-musl` | `src/target/x86_64-unknown-linux-musl/release/foton-md-html-converter-x64` |
+| Linux ARM64 (musl, static) | `cargo build --release --target aarch64-unknown-linux-musl` | `src/target/aarch64-unknown-linux-musl/release/foton-md-html-converter-x64` |
+| macOS Apple Silicon | `cargo build --release --target aarch64-apple-darwin` | `src/target/aarch64-apple-darwin/release/foton-md-html-converter-x64` |
 
 ### Current status
 
 - Rust port complete and functional
-- Both Windows (GNU/MSVC) and Linux (musl static) release binaries build clean
+- All five target builds (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64) build clean in CI
 - Conversion tested; output matches the original Python v7 behavior
 - The ASCII diagram feature and the ` ```svg ` fence special case were removed;
   ` ```svg ` blocks render as plain escaped code blocks like any other language
@@ -172,10 +175,10 @@ Run these from the `src` directory.
 
 The Windows `.exe` includes a VERSIONINFO resource that populates the Details tab in File Properties (company, product name, version, copyright, file description). This is a PE format feature -- Linux ELF binaries have no equivalent.
 
-The resource is embedded at build time by `src/build.rs` using the `winresource` crate. When building the `x86_64-pc-windows-gnu` target, `winresource` calls `x86_64-w64-mingw32-windres` (from the MinGW toolchain in WSL) to compile the resource and link it into the binary. The Linux musl build skips this step.
+The resource is embedded at build time by `src/build.rs` using the `winresource` crate. On the Windows GNU target, `winresource` calls `x86_64-w64-mingw32-windres` from the MinGW toolchain in WSL; on the MSVC targets it uses the Windows SDK resource compiler, including the ARM64 build. The Linux and macOS builds skip this step, and the product and original filename follow the target architecture.
 
 To update metadata: edit the `set()` calls in `src/build.rs`, rebuild from the `src` directory with `cargo build --release --target x86_64-pc-windows-gnu` inside WSL, and copy the exe from `src/target/x86_64-pc-windows-gnu/release/` into `dist/`.
 
 ### Linux musl build
 
-The Linux binary targets `x86_64-unknown-linux-musl`, which produces a fully static executable with no runtime dependencies. A glibc-linked binary built on Ubuntu will fail to run on Alpine or older CentOS if the system glibc version is lower than the one used at build time. A musl static binary has no such constraint -- it runs on any x86_64 Linux distribution regardless of installed system libraries. The trade-off is slightly larger binary size and no dynamic linking, which is acceptable for a single-file CLI tool.
+The Linux binaries target `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`, which produce fully static executables with no runtime dependencies. A glibc-linked binary built on Ubuntu will fail to run on Alpine or older CentOS if the system glibc version is lower than the one used at build time. A musl static binary has no such constraint -- it runs on any Linux distribution of that architecture regardless of installed system libraries. The trade-off is slightly larger binary size and no dynamic linking, which is acceptable for a single-file CLI tool.
