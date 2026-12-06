@@ -27,6 +27,8 @@ dark:  harbor, github, solarized, oledblack, ayu
 light: vercel, tokyonight, cursor, orng
 ```
 
+The nine names are shared with the simpleflow diagram skill for interoperability. A link carries the mode and both names, and each page resolves them through its own table, so a theme picked in one tool opens in the other. The six values behind a name are tuned for the page itself; the converter table and the diagram table stay apart and are never aligned value by value. The toolbars differ too: this page has a serif switch and sets running text, while a diagram page has no font control and carries cards and captions.
+
 ---
 
 ## 2. Tokens

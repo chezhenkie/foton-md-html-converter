@@ -78,6 +78,16 @@ carries theme names only, plus a small link marker used by the back button:
 each page uses its own palette values, so a project can retune its colors
 without breaking the choice, as long as the nine names stay.
 
+## Shared theme names
+
+Pages from the [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill)
+use the same nine theme names. A link between a diagram page and a converted
+page carries the mode and both names; each page uses its own palette, so a
+theme picked in one tool opens in the other. The two toolbars differ: the
+converter has a serif switch and sets running text, while a diagram page has no
+font control and carries cards and captions. The names stay the same; the six
+values and the two toolbars stay separate.
+
 ## Good to know
 
 - Input formats: `.md` and `.txt` only, and only in the folder you point at;
