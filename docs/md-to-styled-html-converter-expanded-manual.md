@@ -178,7 +178,7 @@ The Windows `.exe` includes a VERSIONINFO resource that populates the Details ta
 
 The resource is embedded at build time by `src/build.rs` using the `winresource` crate. On the Windows GNU target, `winresource` calls `x86_64-w64-mingw32-windres` from the MinGW toolchain in WSL; on the MSVC targets it uses the Windows SDK resource compiler, including the ARM64 build. The Linux and macOS builds skip this step, and the product and original filename follow the target architecture.
 
-To update metadata: edit the `set()` calls in `src/build.rs`, rebuild from the `src` directory with `cargo build --release --target x86_64-pc-windows-gnu` inside WSL, and copy the exe from `src/target/x86_64-pc-windows-gnu/release/` into `dist/`.
+To update metadata: edit the `set()` calls in `src/build.rs`, rebuild from the `src` directory with `cargo build --release --target x86_64-pc-windows-gnu` inside WSL, and copy the exe from `src/target/x86_64-pc-windows-gnu/release/` into `releases/`.
 
 ### Linux musl build
 

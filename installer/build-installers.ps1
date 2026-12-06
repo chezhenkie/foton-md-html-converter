@@ -27,7 +27,7 @@ if (-not $DistDir) { $DistDir = Join-Path $root "releases\v$Version" }
 if (-not $OutDir) { $OutDir = Join-Path $root '_scratch\installers' }
 $DistDir = [IO.Path]::GetFullPath($DistDir).TrimEnd('\')
 $OutDir = [IO.Path]::GetFullPath($OutDir).TrimEnd('\')
-if (-not (Test-Path -LiteralPath $DistDir)) { throw "dist dir not found: $DistDir" }
+if (-not (Test-Path -LiteralPath $DistDir)) { throw "release dir not found: $DistDir" }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 if (-not $Iscc) {

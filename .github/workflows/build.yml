@@ -111,15 +111,15 @@ jobs:
       - name: stage artifact
         shell: bash
         run: |
-          mkdir -p dist
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+          mkdir -p releases
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "releases/${{ matrix.asset }}"
 
       - name: version metadata
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$').Matches[0].Groups[1].Value
-          $asset = "dist/${{ matrix.asset }}"
+          $asset = "releases/${{ matrix.asset }}"
           $vi = (Get-Item $asset).VersionInfo
           if ($vi.FileVersion -ne "$ver.0" -or $vi.ProductVersion -ne "$ver.0") {
             throw "version metadata mismatch: file=$($vi.FileVersion) product=$($vi.ProductVersion) expected=$ver.0"
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: foton-${{ matrix.platform }}
-          path: src/dist/*
+          path: src/releases/*
           if-no-files-found: error
           retention-days: 7
 
@@ -145,7 +145,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          path: dist
+          path: releases
           pattern: foton-windows-*
           merge-multiple: true
 
@@ -159,7 +159,7 @@ jobs:
 
       - name: build installers
         shell: pwsh
-        run: ./installer/build-installers.ps1 -DistDir dist -OutDir out
+        run: ./installer/build-installers.ps1 -DistDir releases -OutDir out
 
       - uses: actions/upload-artifact@v4
         with:
