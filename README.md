@@ -1,58 +1,78 @@
-# Markdown to styled HTML
+<img src="docs/readme-harbor.png" alt="Field Notes page in the harbor dark theme, with the toolbar, kicker, lede, title, two sections and a table">
 
-![version 1.8.0](https://img.shields.io/badge/version-1.8.0-blue) ![platforms Windows, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue) ![license MIT](https://img.shields.io/badge/license-MIT-blue)
+# foton markdown converter
 
-`foton-md-html-converter` reads Markdown and plain text files and writes a finished HTML page for each one. The page is a single self-contained file: styles, scripts, toolbar and themes are inside it, so it opens from a local folder or a share without fetching anything. The HTML lands in the same folder as its source. The converter is a native binary with no runtime, package manager or configuration file.
+`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` turns any page into a white sheet with black text and rules, and the printout leaves the toolbar out.
 
-- Input comes from a drop, one `--target` file or folder, or the current folder.
-- Nine themes, five dark and four light, with brightness and saturation controls on a fixed toolbar.
-- Font stacks follow the host OS, with no webfonts and no external requests.
-- The Markdown subset covers headings, emphasis, inline code, links, tables, lists, callouts and fenced code.
-- The Windows release build is a silent GUI program; the Linux build prints progress. Both report through exit codes.
+- Input: dropped files and folders, one `--target` path, or the current folder.
+- Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
+- Page: nine themes, light and dark modes, print colors, a serif/sans switch, a back button, brightness and saturation.
+- Markdown: headings, emphasis, inline code, links, tables, lists, callouts and fenced blocks.
+- Platforms: Windows x86_64 and Linux x86_64. The Windows build is a silent GUI program.
 
-## Shared themes
+## Themes
 
-Pages built by the [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) use the same nine theme names. Links between a diagram page and a converted page carry the mode and both names, not colors, and each page resolves them through its own theme table, so a theme chosen on a diagram index opens on a converted page and a choice made there returns to the diagram pages.
+Nine themes ship. Five are dark and four are light; dark opens on harbor and light on vercel. The page follows the OS `prefers-color-scheme` until the reader picks a mode or theme.
 
-## Page
+- Dark: harbor, github, solarized, oledblack, ayu.
+- Light: vercel, tokyonight, cursor, orng.
 
-Every generated page carries the same offline toolbar: the back button sits at the far left, the other controls stay at the top right.
+The same Field Notes page in four states:
 
-| Control | Behavior |
-|---|---|
-| Back | Follows browser history; greyed out when the tab has no earlier page. |
-| Print friendly | White page, black ink, no toolbar in the printout. Selecting a theme or flipping the mode switch ends it. |
-| Mode | Light or dark. The page follows the OS `prefers-color-scheme` setting until a mode or theme pick. A URL query `?mode=dark&dark=harbor&light=orng` opens it in that state instead. |
-| Font | Serif or sans. Every theme opens sans; a theme change keeps the chosen font. Code and table header labels keep their own faces. |
-| Themes | A `dark theme` menu of five names and a `light theme` menu of four. Dark opens on harbor, light on vercel. Picking one applies it and switches to that mode; each mode keeps its own pick. |
-| Brightness | Seven steps from -3 to +3, 8 percent per step. |
-| Saturation | Seven steps from -3 to +3, 15 percent per step. |
+<img src="docs/readme-vercel.png" width="400" alt="Field Notes in the vercel light theme"> <img src="docs/readme-github.png" width="400" alt="Field Notes in the github dark theme"><br>
+<img src="docs/readme-ayu.png" width="400" alt="Field Notes in the ayu dark theme"> <img src="docs/readme-print.png" width="400" alt="Field Notes in the print friendly palette">
 
-Nothing is stored. A user mode or theme change rewrites the current history entry, so browser Back and a reload keep the mode and both theme names. Without a query the page follows the OS mode on every fresh entry. A query carries the mode and the two theme names into every local `.html` link, plus a `via` marker that lets the target page know it has a page behind it; font, sliders and print stay out of it.
+`docs/demo.html` is the page in these images. Open it in a browser to try the toolbar and the theme menus.
 
-Pages are independent. A file converted later can join an existing folder without touching the others; give it a link in the index or in another page, and that link carries the theme query. Pages written before the query support do not read it, so reconvert them once. The query carries names, not colors: each page resolves them through its own theme table, so pages stay in sync by name while a project can retune its palette independently.
+## Shared theme names
 
-## Requirements
+The [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) uses the same nine names. A link between a diagram page and a converted page carries the mode and both names; each page resolves them through its own theme table, so a theme picked in one tool opens the other. The two projects keep separate palettes for the same names.
 
-The converter is one executable per platform and needs no interpreter, package manager or network access. The page it writes needs only a browser.
+## Toolbar
+
+The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page. `print friendly` switches the page to the print palette. The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code and table labels keep their own faces. The two theme menus list five dark and four light names, and each mode keeps its own pick. Brightness and saturation have seven steps each and shift the current palette only. At 780 px or narrower the bar wraps to two rows.
+
+<img src="docs/readme-bar-light.png" width="800" alt="Toolbar in light mode">
+<img src="docs/readme-bar-dark.png" width="800" alt="Toolbar in dark mode">
+
+The dark theme menu marks the current name on the accent fill and tints the row under the pointer:
+
+<img src="docs/readme-menu-dark.png" width="600" alt="Dark theme menu open on harbor, with github under the pointer">
+
+Brightness at +2 and saturation at -1:
+
+<img src="docs/readme-sliders.png" width="360" alt="Brightness at 2 and saturation at -1">
+
+Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode and both theme names plus a `via` marker; font, sliders and print reset on load. A page opened without a query follows the OS mode. A URL query `?mode=dark&dark=harbor&light=orng` opens a page in that state.
+
+### Print
+
+`print friendly` replaces the current theme with a fixed print palette: white paper, black text and rules. The control stays on screen; a real print uses the same palette and leaves the toolbar out.
+
+<img src="docs/readme-bar-print.png" width="800" alt="Toolbar with print friendly switched on">
+
+## Install
+
+Download the binary from the [latest release](https://github.com/chezhenkie/foton-md-html-converter/releases/latest), or take the same file from `dist/`. Copy it anywhere; there is nothing else to install.
 
 | Platform | File | Notes |
 |---|---|---|
 | Windows x86_64 | `foton-md-html-converter-x64.exe` | GUI subsystem, no console window |
 | Linux x86_64 | `foton-md-html-converter-linux-x64` | static musl, runs on any x86_64 distribution |
 
-Building from source needs Rust 1.98.0 and the targets pinned in `rust-toolchain.toml`.
-
-## Install
-
-The two builds are committed in `dist/` and attached to the latest release, and every CI run uploads a build of each target as an artifact. Copy the binary anywhere; there is nothing to install.
+On Linux, mark the downloaded file executable:
 
 ```sh
-git clone https://github.com/chezhenkie/foton-md-html-converter.git
-chmod +x foton-md-html-converter/foton-md-html-converter-linux-x64
+chmod +x foton-md-html-converter-linux-x64
 ```
 
-The `chmod` is for Linux; the Windows file runs as it is.
+Building from source needs Rust 1.98.0 and the targets in `rust-toolchain.toml`. Run cargo from `src`:
+
+```sh
+cd src
+cargo build --release --target x86_64-pc-windows-gnu
+cargo build --release --target x86_64-unknown-linux-musl
+```
 
 ## Use
 
@@ -63,7 +83,7 @@ The `chmod` is for Linux; the Windows file runs as it is.
 | `--target <path>` | one `.md` or `.txt` file, or one folder |
 | `PATH...` | bare paths, the same input a drop produces |
 
-A folder is scanned one level deep for `.md` and `.txt`, case-insensitive. A dropped item that is missing, has another extension or is an empty folder counts as a failure and the remaining items still convert.
+A folder is scanned one level deep for `.md` and `.txt`, case-insensitive. A dropped item that is missing, has another extension or is an empty folder counts as a failure; the remaining items still convert.
 
 ```text
 foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
@@ -89,11 +109,9 @@ foton-md-html-converter-x64 --target C:\docs --kicker "Product Docs"
 foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme.txt"
 ```
 
-A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. An existing page of that name is replaced; the source is never modified.
+A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. The first `#` heading becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file name. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
 
-The page heading and the browser tab take the document's first `#` heading when it opens the document; that heading is removed from the body so it appears once. A document without a leading heading gets no injected heading, and the tab falls back to the file name, where the six filenames `01-containers.md` through `06-client-utilities.md` keep fixed titles. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` supplies the label above it.
-
-The Windows exe opens no console and prints nothing in any mode; success is reported by the exit code and by the files it writes. The Linux build prints the folder, one line per converted file and an error line per failure. Both return 0 when every input converted and 1 when any failed.
+The Windows exe opens no console and prints nothing. The Linux build prints the folder, one line per converted file and an error line per failure. Both return 0 when every input converted and 1 when any failed.
 
 ## Markdown
 
@@ -121,7 +139,7 @@ The Windows exe opens no console and prints nothing in any mode; success is repo
 | `src/css/`, `src/js/` | Embedded page styles and scripts |
 | `src/io/` | Folder scan and per-file conversion |
 | `src/build.rs` | Windows version resource and icon |
-| `docs/` | Specsheet, manuals and benchmark |
+| `docs/` | Specsheet, manuals, benchmark and demo |
 | `.github/workflows/build.yml` | Format, lint, test and both builds |
 
 ## Check
