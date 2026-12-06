@@ -2,7 +2,7 @@
 
 # foton markdown converter
 
-`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file.
+`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` turns any page into a white sheet with black text and rules, and the printout leaves the toolbar out.
 
 - Input: dropped files and folders, one `--target` path, or the current folder.
 - Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
@@ -30,11 +30,10 @@ The [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-
 
 ## Toolbar
 
-The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page. `print friendly` shows the print palette on screen; a real print leaves the bar out. The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code and table labels keep their own faces. The two theme menus list five dark and four light names, and each mode keeps its own pick. Brightness and saturation have seven steps each and shift the current palette only. At 780 px or narrower the bar wraps to two rows.
+The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page. `print friendly` switches the page to the print palette. The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code and table labels keep their own faces. The two theme menus list five dark and four light names, and each mode keeps its own pick. Brightness and saturation have seven steps each and shift the current palette only. At 780 px or narrower the bar wraps to two rows.
 
 <img src="docs/readme-bar-light.png" width="800" alt="Toolbar in light mode">
 <img src="docs/readme-bar-dark.png" width="800" alt="Toolbar in dark mode">
-<img src="docs/readme-bar-print.png" width="800" alt="Toolbar with print friendly switched on">
 
 The dark theme menu marks the current name on the accent fill and tints the row under the pointer:
 
@@ -43,6 +42,12 @@ The dark theme menu marks the current name on the accent fill and tints the row 
 Brightness at +2 and saturation at -1:
 
 <img src="docs/readme-sliders.png" width="360" alt="Brightness at 2 and saturation at -1">
+
+### Print
+
+`print friendly` replaces the current theme with a fixed print palette: white paper, black text and rules. The control stays on screen; a real print uses the same palette and leaves the toolbar out.
+
+<img src="docs/readme-bar-print.png" width="800" alt="Toolbar with print friendly switched on">
 
 Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode and both theme names plus a `via` marker; font, sliders and print reset on load. A page opened without a query follows the OS mode. A URL query `?mode=dark&dark=harbor&light=orng` opens a page in that state.
 
