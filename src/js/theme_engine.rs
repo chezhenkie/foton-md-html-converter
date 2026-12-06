@@ -100,8 +100,8 @@ pub const THEME_ENGINE_JS: &str = r##"const ThemeEngine=(function(){
 
   const THEMES={
     dark:{
-      github:{bg:'#0D1117',card:'#010409',ink:'#C9D1D9',muted:'#8B949E',line:'#6E7681',accent:'#3B82F6'},
       harbor:{bg:'#0F1A2B',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'},
+      github:{bg:'#0D1117',card:'#010409',ink:'#C9D1D9',muted:'#8B949E',line:'#6E7681',accent:'#3B82F6'},
       solarized:{bg:'#002B36',card:'#073642',ink:'#9DB0B0',muted:'#8FA5AA',line:'#93A1A1',accent:'#D96F3C'},
       oledblack:{bg:'#000000',card:'#1A1A1A',ink:'#EDEDED',muted:'#A8A8A8',line:'#6E6E6E',accent:'#D4D4D4'},
       ayu:{bg:'#0B0E14',card:'#0F131A',ink:'#BFBDB6',muted:'#59C2FF',line:'#6C7380',accent:'#E6B450'}
@@ -122,7 +122,7 @@ pub const THEME_ENGINE_JS: &str = r##"const ThemeEngine=(function(){
   function apply(state){
     state=state||{};
     const mode=state.mode==='dark'?'dark':'light';
-    const dark=THEMES.dark[state.dark]?state.dark:'github';
+    const dark=THEMES.dark[state.dark]?state.dark:'harbor';
     const light=THEMES.light[state.light]?state.light:'vercel';
     const theme=THEMES[mode][mode==='dark'?dark:light];
     const print=!!state.print;

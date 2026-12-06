@@ -21,15 +21,15 @@ pub const THEME_CSS: &str = r#":root{
 }
 html[data-theme="dark"]{
   color-scheme:dark;
-  --page-bg:#0D1117;
-  --page-ink:#C9D1D9;
-  --page-muted:#8B949E;
-  --page-line:#6E7681;
-  --card:#010409;
-  --accent:#3B82F6;
+  --page-bg:#0F1A2B;
+  --page-ink:#C9C9C9;
+  --page-muted:#999999;
+  --page-line:#737373;
+  --card:#143231;
+  --accent:#4FD1C5;
   --pick-ink:#000000;
-  --tb-ink:#8B949E;
-  --tb-line:#6E7681;
+  --tb-ink:#999999;
+  --tb-line:#737373;
   --thumb:#2E2E2E;
   --thumb-line:#777777;
 }

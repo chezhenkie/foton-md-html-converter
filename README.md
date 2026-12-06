@@ -1,6 +1,6 @@
 # Markdown to styled HTML
 
-![version 1.7.2](https://img.shields.io/badge/version-1.7.2-blue) ![platforms Windows, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue) ![license MIT](https://img.shields.io/badge/license-MIT-blue)
+![version 1.8.0](https://img.shields.io/badge/version-1.8.0-blue) ![platforms Windows, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue) ![license MIT](https://img.shields.io/badge/license-MIT-blue)
 
 `foton-md-html-converter` reads Markdown and plain text files and writes a finished HTML page for each one. The page is a single self-contained file: styles, scripts, toolbar and themes are inside it, so it opens from a local folder or a share without fetching anything. The HTML lands in the same folder as its source. The converter is a native binary with no runtime, package manager or configuration file.
 
@@ -24,7 +24,7 @@ Every generated page carries the same offline toolbar: the back button sits at t
 | Print friendly | White page, black ink, no toolbar in the printout. Selecting a theme or flipping the mode switch ends it. |
 | Mode | Light or dark. The page follows the OS `prefers-color-scheme` setting until a mode or theme pick. A URL query `?mode=dark&dark=harbor&light=orng` opens it in that state instead. |
 | Font | Serif or sans. Every theme opens sans; a theme change keeps the chosen font. Code and table header labels keep their own faces. |
-| Themes | A `dark theme` menu of five names and a `light theme` menu of four. Picking one applies it and switches to that mode; each mode keeps its own pick. |
+| Themes | A `dark theme` menu of five names and a `light theme` menu of four. Dark opens on harbor, light on vercel. Picking one applies it and switches to that mode; each mode keeps its own pick. |
 | Brightness | Seven steps from -3 to +3, 8 percent per step. |
 | Saturation | Seven steps from -3 to +3, 15 percent per step. |
 

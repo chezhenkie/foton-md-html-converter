@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.8.0]
+
+### Changed
+
+- Dark mode opens on harbor, which is also the first name in the dark theme menu. Light mode still opens on vercel.
+
+### Fixed
+
+- Theme menu rows in dark mode no longer show grey text on the grey hover fill: a hovered row takes the accent at 20 percent over the page fill and page ink for the label. The checked row keeps its accent fill.
+
 ## [1.7.2]
 
 ### Changed

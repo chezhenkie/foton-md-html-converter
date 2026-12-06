@@ -1,6 +1,6 @@
 pub const MENUBAR_JS: &str = r#"const MenuBar=(function(){
   let printBtn,modeBtn,fontBtn,bri,sat,briOut,satOut;
-  let state={mode:'light',dark:'github',light:'vercel',font:'sans-serif',print:false};
+  let state={mode:'light',dark:'harbor',light:'vercel',font:'sans-serif',print:false};
   let onChange=null,manual=false,mq=null;
 
   function init(opts){

@@ -6,12 +6,12 @@ Nine themes, one compact toolbar, OS-native fonts, a font switch. Toolbar: back 
 
 ## 1. Themes
 
-A theme is a name, a mode and six values: page background, card fill, ink, muted text, line and accent. Five themes are dark and four are light. Light opens on `vercel`, dark on `github`, and the page follows the OS `prefers-color-scheme` until the reader picks. A query of the form `?mode=dark|light&dark=<name>&light=<name>` opens the page in that state and is carried into every local `.html` link; names outside the table and unknown values are ignored. The query carries names, not colors, and each page resolves them through its own table, so projects can keep separate palettes as long as the nine names match.
+A theme is a name, a mode and six values: page background, card fill, ink, muted text, line and accent. Five themes are dark and four are light. Light opens on `vercel`, dark on `harbor`, and the page follows the OS `prefers-color-scheme` until the reader picks. A query of the form `?mode=dark|light&dark=<name>&light=<name>` opens the page in that state and is carried into every local `.html` link; names outside the table and unknown values are ignored. The query carries names, not colors, and each page resolves them through its own table, so projects can keep separate palettes as long as the nine names match.
 
 | Theme | Mode | `bg` | `card` | `ink` | `muted` | `line` | `accent` |
 |---|---|---|---|---|---|---|---|
-| github | dark | `#0D1117` | `#010409` | `#C9D1D9` | `#8B949E` | `#6E7681` | `#3B82F6` |
 | harbor | dark | `#0F1A2B` | `#143231` | `#C9C9C9` | `#999999` | `#737373` | `#4FD1C5` |
+| github | dark | `#0D1117` | `#010409` | `#C9D1D9` | `#8B949E` | `#6E7681` | `#3B82F6` |
 | solarized | dark | `#002B36` | `#073642` | `#9DB0B0` | `#8FA5AA` | `#93A1A1` | `#D96F3C` |
 | oledblack | dark | `#000000` | `#1A1A1A` | `#EDEDED` | `#A8A8A8` | `#6E6E6E` | `#D4D4D4` |
 | ayu | dark | `#0B0E14` | `#0F131A` | `#BFBDB6` | `#59C2FF` | `#6C7380` | `#E6B450` |
@@ -23,7 +23,7 @@ A theme is a name, a mode and six values: page background, card fill, ink, muted
 The six values are the whole theme. No theme changes a size, a weight, a rule or a font.
 
 ```js
-dark:  github, harbor, solarized, oledblack, ayu
+dark:  harbor, github, solarized, oledblack, ayu
 light: vercel, tokyonight, cursor, orng
 ```
 
@@ -58,7 +58,7 @@ Print palette, written once on `:root` and used by the toggle and the print styl
 | `--print-muted` | `#333333` |
 | `--print-line` | `#9A9A9A` |
 
-`html[data-theme="dark"]` mirrors the `github` values and `html[data-theme="light"]` the `vercel` values, so the first paint is already correct. `html[data-print="on"]` forces `color-scheme: light` and leaves `data-theme` untouched.
+`html[data-theme="dark"]` mirrors the `harbor` values and `html[data-theme="light"]` the `vercel` values, so the first paint is already correct. `html[data-print="on"]` forces `color-scheme: light` and leaves `data-theme` untouched.
 
 ---
 
@@ -70,7 +70,7 @@ Print palette, written once on `:root` and used by the toggle and the print styl
 - Adjusts the six theme values, then writes the tokens above as inline properties on `:root`.
 - `dark` and `light` are remembered separately; `mode` picks which one is applied.
 - In print state the tokens alias the print palette instead of a theme, and the sliders are not applied.
-- Unknown theme names fall back to `github` and `vercel`.
+- Unknown theme names fall back to `harbor` and `vercel`.
 
 **Brightness:** 8 percent per step, range -3..+3. `factor = 1 + step * 0.08; v = clamp(round(v * factor), 0, 255)`
 
@@ -95,7 +95,7 @@ Fixed, 24px high, 28px inset, fill `var(--page-bg)`, no bottom divider, 7px gap,
 | Brightness | Range input, 48px track | -3..+3, step 1, 10px thumb, readout. |
 | Saturation | Range input, 48px track | -3..+3, step 1, 10px thumb, readout. |
 
-Button: 18px high, 1px border, radius 2px, padding 0 6px 3px. Fold caret: 3x4px solid triangle, 4px from the label. Menu: 21px below the button, 2px padding, same border, rows 16px high with 10px text; the checked row takes `--accent` fill and `--pick-ink` text.
+Button: 18px high, 1px border, radius 2px, padding 0 6px 3px. Fold caret: 3x4px solid triangle, 4px from the label. Menu: 21px below the button, 2px padding, same border, rows 16px high with 10px text; the checked row takes `--accent` fill and `--pick-ink` text. In dark mode a hovered or focused row takes the accent at 20 percent over the page fill and `--page-ink` text, so the label never reads grey on grey.
 
 Back: weight 300, `letter-spacing:.2px`, arrow dropped 1px to sit on the label line; the disabled state is opacity .4 with the default cursor and the title `No earlier page`.
 
@@ -286,6 +286,8 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive"
 #tb .menu.open{display:flex}
 #tb .menu button{height:16px;padding:0 6px;cursor:pointer;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-radius:1px;white-space:nowrap}
 #tb .menu button:hover,#tb .menu button:focus-visible{background:var(--tb-line)}
+html[data-theme="dark"] #tb .menu button:hover:not([aria-checked="true"]),
+html[data-theme="dark"] #tb .menu button:focus-visible:not([aria-checked="true"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}
 #tb .menu button[aria-checked="true"]{background:var(--accent);color:var(--pick-ink)}
 #tb .toggle{position:relative;width:44px;height:20px;padding:0;cursor:pointer;background:transparent;border:0;color:inherit}
 #tb .toggle-thumb{position:absolute;top:2px;left:5px;width:16px;height:16px;border-radius:2px;background:var(--thumb);border:1px solid var(--thumb-line);transition:transform .25s cubic-bezier(.4,0,.2,1),background .25s,border-color .25s}

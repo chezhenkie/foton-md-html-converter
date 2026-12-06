@@ -38,6 +38,8 @@ pub const TOOLBAR_CSS: &str = r#"#tb{
   white-space:nowrap;
 }
 #tb .menu button:hover,#tb .menu button:focus-visible{background:var(--tb-line)}
+html[data-theme="dark"] #tb .menu button:hover:not([aria-checked="true"]),
+html[data-theme="dark"] #tb .menu button:focus-visible:not([aria-checked="true"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}
 #tb .menu button[aria-checked="true"]{background:var(--accent);color:var(--pick-ink)}
 #tb .toggle{
   position:relative;width:44px;height:20px;padding:0;cursor:pointer;

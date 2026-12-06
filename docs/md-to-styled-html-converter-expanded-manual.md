@@ -7,12 +7,12 @@
 
 A Rust CLI that reads Markdown (`.md`) or plain text (`.txt`) and writes a styled HTML page for each source. Each output page is fully self-contained (all CSS and JS inlined, no external dependencies) and embeds the **toolbar + theme engine** from `html-style-css-specsheet.md`:
 
-- **Nine themes** -- five dark (github, harbor, solarized, oledblack, ayu), four light (vercel, tokyonight, cursor, orng), picked from two menus
+- **Nine themes** -- five dark (harbor, github, solarized, oledblack, ayu), four light (vercel, tokyonight, cursor, orng), picked from two menus
 - **Compact toolbar** -- back button at the left, then print toggle, mode toggle, font toggle, dark and light theme menus, brightness/saturation sliders
 - **ThemeEngine** -- writes the six theme values as CSS tokens and adjusts them with the sliders
 - **OS-aware fonts** (including Linux) and **responsive layout**
 
-Pages open in **the OS mode, sans-serif type and the default theme names**; readers can adjust color, font, brightness, and saturation via the toolbar.
+Pages open in **the OS mode, sans-serif type and the default theme names** (harbor for dark, vercel for light); readers can adjust color, font, brightness, and saturation via the toolbar.
 
 > **v7 is the only current converter.** v6 (old 3-toggle system) and earlier versions are obsolete.
 

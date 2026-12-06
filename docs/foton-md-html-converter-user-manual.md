@@ -63,9 +63,10 @@ controls at the top right.
   query such as `?mode=dark&dark=harbor&light=orng`.
 - **Font toggle** - switches body and headings between serif and sans-serif.
   Every theme starts sans; code keeps its own face.
-- **Theme menus** - `dark theme` lists github, harbor, solarized, oledblack
-  and ayu; `light theme` lists vercel, tokyonight, cursor and orng. Picking a
-  name applies it and switches to that mode.
+- **Theme menus** - `dark theme` lists harbor, github, solarized, oledblack
+  and ayu; `light theme` lists vercel, tokyonight, cursor and orng. Dark opens
+  on harbor and light on vercel. Picking a name applies it and switches to that
+  mode.
 - **Brightness and saturation sliders** - each has seven steps, from -3 to +3.
 
 These choices are per page view and reset when you reload; the page stores
