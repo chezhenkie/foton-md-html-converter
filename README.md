@@ -1,4 +1,4 @@
-<img src="docs/readme-harbor.png" alt="Field Notes page in the harbor dark theme, with the toolbar, kicker, lede, title, two sections and a table">
+<img src="docs/readme-hero.png" alt="Field Notes page split diagonally between the vercel light theme and the harbor dark theme">
 
 # foton markdown converter
 
