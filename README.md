@@ -175,7 +175,7 @@ The suite has 55 tests covering the parser, escaping, page assembly, toolbar con
 - Output is always beside the source. There is no output directory.
 - One folder level is scanned; subfolders are ignored.
 - A paragraph is one source line. Hard-wrapped text becomes a series of paragraphs.
-- Nested lists flatten to one level. Images, reference links, footnotes and underscore emphasis are outside the parser.
+- Images, reference links, footnotes and underscore emphasis are outside the parser.
 - Fenced blocks render as escaped code; there is no diagram rendering.
 - Settings are per view and reset on reload, except the mode and both theme names: a user change keeps them in the current history entry, and a query carries them to linked pages. Font, sliders and print reset. The page stores nothing.
 - Prebuilt files cover Windows x86_64 and ARM64, Linux x86_64 and ARM64, and macOS Apple Silicon. There is no macOS Intel or 32-bit build.
