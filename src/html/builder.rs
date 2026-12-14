@@ -78,7 +78,10 @@ pub fn build_page(
         format!("<p class=\"lede\">{}</p>\n", escape_html(lede))
     };
     let heading_html = heading
-        .map(|h| format!("<h1>{}</h1>\n", inline(h)))
+        .map(|h| {
+            let anchor = escape_html(&crate::parser::markdown::heading_anchor(h));
+            format!("<h1 id=\"{anchor}\">{}</h1>\n", inline(h))
+        })
         .unwrap_or_default();
 
     let header_html = format!("{}{}{}", kicker_html, lede_html, heading_html);
@@ -116,7 +119,7 @@ mod tests {
     #[test]
     fn heading_is_rendered_inline_and_escaped() {
         let page = build_page("T", Some("a <b> **bold**"), "", "", None);
-        assert!(page.contains("<h1>a &lt;b&gt; <strong>bold</strong></h1>"));
+        assert!(page.contains("<h1 id=\"a--bold\">a &lt;b&gt; <strong>bold</strong></h1>"));
     }
 
     #[test]

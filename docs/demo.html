@@ -211,6 +211,7 @@ h2{font-size:26px;font-weight:400;color:var(--page-ink);margin:56px 0 6px;letter
 h2 .num{font-family:var(--font-ui);font-size:14px;color:var(--accent);vertical-align:super;margin-right:8px;transition:color .25s}
 h2+.rule{height:1px;background:var(--page-line);margin:0 0 22px;transition:background .25s}
 h3{font-weight:600;color:var(--page-ink);font-size:19px;margin:26px 0 6px;transition:color .25s}
+h1,h2,h3,h4,h5,h6{scroll-margin-top:36px}
 p{margin:0 0 16px}
 em{font-family:var(--font-serif);color:var(--accent);transition:color .25s}
 strong{color:var(--accent);font-weight:600;transition:color .25s}
@@ -322,14 +323,14 @@ pre code{background:none;color:inherit;border:0;padding:0}
   <header>
     <p class="kicker">Field Notes</p>
 <p class="lede">Notes from the northern ridge, kept over three seasons of survey work.</p>
-<h1>Field Notes</h1>
+<h1 id="field-notes">Field Notes</h1>
   </header>
   <main>
-<h2><span class="num">1</span>The instrument</h2>
+<h2 id="the-instrument"><span class="num">1</span>The instrument</h2>
 <div class="rule"></div>
 <p>The theodolite is a <strong>Wild T2</strong> with a dented housing and a replacement eyepiece. It reads to one second of arc, which is finer than the tripod deserves. On still mornings the bubble settles in about four seconds.</p>
 <p>The survey began as a way to settle an argument about the height of the eastern cairn. It has since grown into a full traverse of the ridge, with forty-one stations and a notebook that no longer closes flat.</p>
-<h2><span class="num">2</span>Reading the trace</h2>
+<h2 id="reading-the-trace"><span class="num">2</span>Reading the trace</h2>
 <div class="rule"></div>
 <p>Each station is read twice, face left and face right. The mean of the two readings cancels the collimation error, and the spread between them is the honest measure of how steady the day was.</p>
 <table><thead><tr><th>Station</th><th>Elevation</th><th>Drift</th><th>Faces</th></tr></thead><tbody>
@@ -339,7 +340,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <tr><td>North gully</td><td>389.77 m</td><td>3.6 cm</td><td>1</td></tr>
 </tbody></table>
 <p>Stations read on one face only are marked and repeated the next morning. The drift column records how far the mean moved between visits, not the instrument error.</p>
-<h2><span class="num">3</span>Reduction</h2>
+<h2 id="reduction"><span class="num">3</span>Reduction</h2>
 <div class="rule"></div>
 <p>The raw register is reduced with a short script. Angles are entered in degrees, minutes and seconds, and the closure is printed in millimetres.</p>
 <pre><code class="language-text">station      dms            height     closure
@@ -347,7 +348,7 @@ cairn-east   041 12 08     412.680    +0.004
 saddle       039 58 44     398.041    -0.002
 rock-shelf   040 33 19     405.112    +0.001</code></pre>
 <div class="callout"><p>A traverse that closes to four millimetres is better than the ground deserves. Treat the number as luck, not accuracy.</p></div>
-<h2><span class="num">4</span>Field rules</h2>
+<h2 id="field-rules"><span class="num">4</span>Field rules</h2>
 <div class="rule"></div>
 <ul>
 <li>Read both faces whenever the weather allows it.</li>

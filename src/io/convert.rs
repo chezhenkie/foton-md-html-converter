@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -34,7 +35,11 @@ pub fn convert_file(md_file: &Path, kicker: Option<&str>) -> Result<(), String> 
 
     let lede = crate::parser::markdown::extract_lede(&md).unwrap_or_default();
 
-    let body_html = crate::parser::markdown::md_to_html(&body_md);
+    let mut used_ids = HashSet::new();
+    if let Some(title_text) = &doc_title {
+        used_ids.insert(crate::parser::markdown::heading_anchor(title_text));
+    }
+    let body_html = crate::parser::markdown::md_to_html_with_used_ids(&body_md, &mut used_ids);
     let page =
         crate::html::builder::build_page(&title, doc_title.as_deref(), &lede, &body_html, kicker);
 

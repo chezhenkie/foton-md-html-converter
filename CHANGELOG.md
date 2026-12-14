@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.9.1]
+
+### Fixed
+
+- Headings carry GitHub-style slug ids, so table-of-contents and other in-page
+  `href="#..."` links resolve. Repeated headings get `-1`, `-2` suffixes, and
+  headings keep 36px of scroll margin so a jump target clears the toolbar.
+- Indented list items render as nested lists inside their parent item instead
+  of as flat siblings.
+
 ## [1.9.0]
 
 ### Added

@@ -131,13 +131,13 @@ The Windows builds open no console and print nothing. The Linux and macOS builds
 
 | Syntax | Result |
 |---|---|
-| `#` to `######` | Heading; `##` gets an automatic section number |
+| `#` to `######` | Heading with a GitHub-style slug `id`, so `#anchor` links resolve; `##` gets an automatic section number |
 | `**bold**`, `*italic*`, `***both***` | `<strong>`, `<em>`, combined |
 | `` `code` `` | Inline `<code>` |
 | Fenced block, optional language tag | Escaped code in `<pre><code>`, language kept as a class |
 | `[text](url)` | Link |
 | `\| ... \|` | Table; the first row is the header, a separator row is dropped |
-| `- item`, `* item`, `1. item` | Unordered or ordered list |
+| `- item`, `* item`, `1. item` | Unordered or ordered list; indented items nest inside the parent item |
 | `> text` | Callout box |
 | `---`, `***`, `___` | Horizontal rule, consumed |
 | `--- ... ---` at the start | YAML front matter, skipped; `lede:` becomes the lede |

@@ -1,11 +1,13 @@
-use super::inline::{escape_html, inline};
+use super::inline::{escape_html, inline, plain_text};
 use regex::Regex;
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 static HEADING_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(#{1,6})\s+(.+)$").unwrap());
-static UL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[-*]\s+").unwrap());
 static OL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d+)\.\s+(.+)$").unwrap());
 static SEP_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[-:]+$").unwrap());
+static ANCHOR_ATTR_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"(?i)<[^>]*\s(?:id|name)\s*=\s*["']([^"']+)["']"#).unwrap());
 
 fn strip_bom(md: &str) -> &str {
     md.strip_prefix('\u{feff}').unwrap_or(md)
@@ -37,17 +39,172 @@ fn begin_line(html: &mut String) {
     }
 }
 
-fn close_lists(html: &mut String, in_ul: &mut bool, in_ol: &mut bool) {
-    if *in_ul {
-        begin_line(html);
-        html.push_str("</ul>");
-        *in_ul = false;
+// GitHub-style heading slug: lowercase, keep word characters, hyphens and
+// underscores, turn each whitespace character into a hyphen, drop the rest
+// (so "5.1 Overrides" -> "51-overrides"). Computed from the source heading
+// text only, never from the injected section number.
+fn slugify(plain: &str) -> String {
+    let mut out = String::with_capacity(plain.len());
+    for ch in plain.chars() {
+        if ch.is_alphanumeric() || ch == '-' || ch == '_' {
+            out.extend(ch.to_lowercase());
+        } else if ch.is_whitespace() {
+            out.push('-');
+        }
     }
-    if *in_ol {
-        begin_line(html);
-        html.push_str("</ol>");
-        *in_ol = false;
+    out
+}
+
+// The id for a heading: an explicit id or name attribute in the source
+// heading wins, otherwise the GitHub slug of its plain text.
+pub fn heading_anchor(raw: &str) -> String {
+    if let Some(caps) = ANCHOR_ATTR_RE.captures(raw) {
+        return caps[1].to_string();
     }
+    let slug = slugify(&plain_text(raw.trim()));
+    if slug.is_empty() {
+        "heading".to_string()
+    } else {
+        slug
+    }
+}
+
+fn unique_anchor(base: &str, used: &mut HashSet<String>) -> String {
+    if used.insert(base.to_string()) {
+        return base.to_string();
+    }
+    for n in 1.. {
+        let candidate = format!("{base}-{n}");
+        if used.insert(candidate.clone()) {
+            return candidate;
+        }
+    }
+    unreachable!("suffix search over an infinite range")
+}
+
+struct ListItem<'a> {
+    indent: usize,
+    ordered: bool,
+    content: &'a str,
+}
+
+struct ListRun {
+    ordered: bool,
+    items: Vec<ListItemOut>,
+}
+
+struct ListItemOut {
+    content: String,
+    children: Vec<ListRun>,
+}
+
+fn indent_columns(line: &str) -> usize {
+    let mut col = 0;
+    for ch in line.chars() {
+        match ch {
+            ' ' => col += 1,
+            '\t' => col += 4 - (col % 4),
+            _ => break,
+        }
+    }
+    col
+}
+
+fn parse_list_item(line: &str) -> Option<ListItem<'_>> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() || is_hr(trimmed) {
+        return None;
+    }
+    let indent = indent_columns(line);
+    let first = trimmed.chars().next()?;
+    if first == '-' || first == '*' {
+        let rest = &trimmed[first.len_utf8()..];
+        if rest.chars().next().is_some_and(|c| c == ' ' || c == '\t') {
+            return Some(ListItem {
+                indent,
+                ordered: false,
+                content: rest.trim_start(),
+            });
+        }
+        return None;
+    }
+    let caps = OL_RE.captures(trimmed)?;
+    Some(ListItem {
+        indent,
+        ordered: true,
+        content: caps.get(2).unwrap().as_str(),
+    })
+}
+
+fn merge_runs(into: &mut Vec<ListRun>, more: Vec<ListRun>) {
+    for run in more {
+        if matches!(into.last(), Some(last) if last.ordered == run.ordered) {
+            into.last_mut().unwrap().items.extend(run.items);
+        } else {
+            into.push(run);
+        }
+    }
+}
+
+// Group flat items by indent relative to the enclosing level: a deeper
+// indent nests under the previous item, a shallower one returns to the
+// enclosing level. Runs switch type where the marker kind changes.
+fn build_runs(items: &[ListItem], pos: &mut usize, mut base: usize) -> Vec<ListRun> {
+    let mut runs: Vec<ListRun> = Vec::new();
+    while *pos < items.len() {
+        let item = &items[*pos];
+        if item.indent < base {
+            break;
+        }
+        if item.indent > base {
+            if let Some(last) = runs.last_mut().and_then(|run| run.items.last_mut()) {
+                let children = build_runs(items, pos, item.indent);
+                merge_runs(&mut last.children, children);
+            } else {
+                base = item.indent;
+            }
+            continue;
+        }
+        let ordered = item.ordered;
+        let content = inline(item.content);
+        *pos += 1;
+        if !matches!(runs.last(), Some(run) if run.ordered == ordered) {
+            runs.push(ListRun {
+                ordered,
+                items: Vec::new(),
+            });
+        }
+        runs.last_mut().unwrap().items.push(ListItemOut {
+            content,
+            children: Vec::new(),
+        });
+    }
+    runs
+}
+
+fn render_runs(runs: &[ListRun]) -> String {
+    let mut out = String::new();
+    for (index, run) in runs.iter().enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        out.push_str(if run.ordered { "<ol>" } else { "<ul>" });
+        for item in &run.items {
+            out.push('\n');
+            out.push_str("<li>");
+            out.push_str(&item.content);
+            if item.children.is_empty() {
+                out.push_str("</li>");
+            } else {
+                out.push('\n');
+                out.push_str(&render_runs(&item.children));
+                out.push_str("\n</li>");
+            }
+        }
+        out.push('\n');
+        out.push_str(if run.ordered { "</ol>" } else { "</ul>" });
+    }
+    out
 }
 
 fn close_table(html: &mut String, in_table: &mut bool) {
@@ -123,6 +280,12 @@ pub fn extract_lede(md: &str) -> Option<String> {
 }
 
 pub fn md_to_html(md: &str) -> String {
+    md_to_html_with_used_ids(md, &mut HashSet::new())
+}
+
+// used_ids carries heading anchors already present before the body (the
+// title h1) so body headings never reuse one.
+pub fn md_to_html_with_used_ids(md: &str, used_ids: &mut HashSet<String>) -> String {
     let md = strip_bom(md);
     let lines: Vec<&str> = md.split('\n').collect();
     let mut html = String::with_capacity(md.len());
@@ -139,8 +302,6 @@ pub fn md_to_html(md: &str) -> String {
 
     let mut in_code = false;
     let mut in_table = false;
-    let mut in_ul = false;
-    let mut in_ol = false;
     let mut code_buf: Vec<&str> = Vec::new();
     let mut code_lang = String::new();
     let mut section_num = 0u32;
@@ -150,7 +311,6 @@ pub fn md_to_html(md: &str) -> String {
 
         if line.trim().starts_with("```") {
             if !in_code {
-                close_lists(&mut html, &mut in_ul, &mut in_ol);
                 close_table(&mut html, &mut in_table);
                 in_code = true;
                 code_lang = line.trim()[3..].trim().to_string();
@@ -173,29 +333,30 @@ pub fn md_to_html(md: &str) -> String {
         let stripped = line.trim();
 
         if stripped.is_empty() {
-            close_lists(&mut html, &mut in_ul, &mut in_ol);
             close_table(&mut html, &mut in_table);
             i += 1;
             continue;
         }
 
         if is_hr(stripped) {
-            close_lists(&mut html, &mut in_ul, &mut in_ol);
             close_table(&mut html, &mut in_table);
             i += 1;
             continue;
         }
 
         if let Some(caps) = HEADING_RE.captures(stripped) {
-            close_lists(&mut html, &mut in_ul, &mut in_ol);
             close_table(&mut html, &mut in_table);
             let level = caps.get(1).unwrap().as_str().len();
-            let content = inline(caps.get(2).unwrap().as_str());
+            let raw = caps.get(2).unwrap().as_str();
+            let anchor = escape_html(&unique_anchor(&heading_anchor(raw), used_ids));
+            let content = inline(raw);
 
             begin_line(&mut html);
             if level == 2 {
                 section_num += 1;
-                html.push_str("<h2><span class=\"num\">");
+                html.push_str("<h2 id=\"");
+                html.push_str(&anchor);
+                html.push_str("\"><span class=\"num\">");
                 html.push_str(section_num.to_string().as_str());
                 html.push_str("</span>");
                 html.push_str(&content);
@@ -203,14 +364,18 @@ pub fn md_to_html(md: &str) -> String {
                 begin_line(&mut html);
                 html.push_str("<div class=\"rule\"></div>");
             } else if level == 3 {
-                html.push_str("<h3>");
+                html.push_str("<h3 id=\"");
+                html.push_str(&anchor);
+                html.push_str("\">");
                 html.push_str(&content);
                 html.push_str("</h3>");
             } else {
                 let lvl = level.to_string();
                 html.push_str("<h");
                 html.push_str(&lvl);
-                html.push('>');
+                html.push_str(" id=\"");
+                html.push_str(&anchor);
+                html.push_str("\">");
                 html.push_str(&content);
                 html.push_str("</h");
                 html.push_str(&lvl);
@@ -221,7 +386,6 @@ pub fn md_to_html(md: &str) -> String {
         }
 
         if stripped.contains('|') && stripped.starts_with('|') {
-            close_lists(&mut html, &mut in_ul, &mut in_ol);
             let cells: Vec<&str> = stripped
                 .split('|')
                 .skip(1)
@@ -265,7 +429,6 @@ pub fn md_to_html(md: &str) -> String {
         }
 
         if stripped.starts_with('>') {
-            close_lists(&mut html, &mut in_ul, &mut in_ol);
             let content = inline(stripped.trim_start_matches('>').trim());
             begin_line(&mut html);
             html.push_str("<div class=\"callout\"><p>");
@@ -275,47 +438,22 @@ pub fn md_to_html(md: &str) -> String {
             continue;
         }
 
-        if UL_RE.is_match(stripped) {
-            if in_ol {
-                begin_line(&mut html);
-                html.push_str("</ol>");
-                in_ol = false;
+        if parse_list_item(line).is_some() {
+            let mut items: Vec<ListItem<'_>> = Vec::new();
+            while i < lines.len() {
+                let Some(item) = parse_list_item(lines[i]) else {
+                    break;
+                };
+                items.push(item);
+                i += 1;
             }
-            if !in_ul {
-                begin_line(&mut html);
-                html.push_str("<ul>");
-                in_ul = true;
-            }
-            let content = inline(UL_RE.replace(stripped, "").as_ref());
+            let base = items.first().map(|item| item.indent).unwrap_or(0);
+            let mut pos = 0;
+            let runs = build_runs(&items, &mut pos, base);
             begin_line(&mut html);
-            html.push_str("<li>");
-            html.push_str(&content);
-            html.push_str("</li>");
-            i += 1;
+            html.push_str(&render_runs(&runs));
             continue;
         }
-
-        if let Some(caps) = OL_RE.captures(stripped) {
-            if in_ul {
-                begin_line(&mut html);
-                html.push_str("</ul>");
-                in_ul = false;
-            }
-            if !in_ol {
-                begin_line(&mut html);
-                html.push_str("<ol>");
-                in_ol = true;
-            }
-            let content = inline(caps.get(2).unwrap().as_str());
-            begin_line(&mut html);
-            html.push_str("<li>");
-            html.push_str(&content);
-            html.push_str("</li>");
-            i += 1;
-            continue;
-        }
-
-        close_lists(&mut html, &mut in_ul, &mut in_ol);
 
         let content = inline(stripped);
         begin_line(&mut html);
@@ -325,7 +463,6 @@ pub fn md_to_html(md: &str) -> String {
         i += 1;
     }
 
-    close_lists(&mut html, &mut in_ul, &mut in_ol);
     close_table(&mut html, &mut in_table);
 
     if in_code {
@@ -354,7 +491,7 @@ mod tests {
         let input = "# Title\n\n## Section\n";
         assert_eq!(
             md_to_html(input),
-            "<h1>Title</h1>\n<h2><span class=\"num\">1</span>Section</h2>\n<div class=\"rule\"></div>"
+            "<h1 id=\"title\">Title</h1>\n<h2 id=\"section\"><span class=\"num\">1</span>Section</h2>\n<div class=\"rule\"></div>"
         );
     }
 
@@ -414,7 +551,7 @@ mod tests {
     #[test]
     fn yaml_front_matter_is_skipped() {
         let input = "---\ntitle: Test\n---\n# Hello\n";
-        assert_eq!(md_to_html(input), "<h1>Hello</h1>");
+        assert_eq!(md_to_html(input), "<h1 id=\"hello\">Hello</h1>");
     }
 
     #[test]
@@ -443,7 +580,7 @@ mod tests {
     #[test]
     fn utf8_bom_is_ignored() {
         let input = "\u{feff}---\nlede: Hi\n---\n# Hello\n";
-        assert_eq!(md_to_html(input), "<h1>Hello</h1>");
+        assert_eq!(md_to_html(input), "<h1 id=\"hello\">Hello</h1>");
         assert_eq!(extract_lede(input), Some("Hi".to_string()));
     }
 
@@ -472,7 +609,10 @@ mod tests {
 
     #[test]
     fn h3_heading() {
-        assert_eq!(md_to_html("### Subsection"), "<h3>Subsection</h3>");
+        assert_eq!(
+            md_to_html("### Subsection"),
+            "<h3 id=\"subsection\">Subsection</h3>"
+        );
     }
 
     #[test]
@@ -524,5 +664,77 @@ mod tests {
         let output = md_to_html(input);
         assert!(output.contains("&lt;div"));
         assert!(output.contains("&lt;"));
+    }
+
+    #[test]
+    fn heading_anchor_uses_github_slugs_from_source_text() {
+        assert_eq!(
+            heading_anchor("1. What prompt injection is"),
+            "1-what-prompt-injection-is"
+        );
+        assert_eq!(
+            heading_anchor("5.10 Encoding and obfuscation"),
+            "510-encoding-and-obfuscation"
+        );
+        assert_eq!(heading_anchor("What's new"), "whats-new");
+        assert_eq!(
+            heading_anchor("Using `foo()` and **bar** [link](https://example.com)"),
+            "using-foo-and-bar-link"
+        );
+    }
+
+    #[test]
+    fn heading_anchor_preserves_an_explicit_anchor() {
+        assert_eq!(heading_anchor("Foo <a id=\"custom\"></a>"), "custom");
+        assert_eq!(heading_anchor("Foo <a name='spot'></a>"), "spot");
+    }
+
+    #[test]
+    fn headings_carry_unique_ids_excluding_the_section_number() {
+        let input = "## 1. Section\n\n## Dup\n\n## Dup\n\n### Dup\n";
+        let output = md_to_html(input);
+        assert!(output.contains("<h2 id=\"1-section\">"), "{}", output);
+        assert!(output.contains("<h2 id=\"dup\">"), "{}", output);
+        assert!(output.contains("<h2 id=\"dup-1\">"), "{}", output);
+        assert!(output.contains("<h3 id=\"dup-2\">"), "{}", output);
+    }
+
+    #[test]
+    fn nested_list_items_render_inside_the_parent_item() {
+        let input = "- [5. The tricks](#5-the-tricks)\n  - [5.1 Overrides](#51-overrides)\n  - [5.2 Fake authority](#52-fake-authority)\n- [6. Next](#6-next)\n";
+        assert_eq!(
+            md_to_html(input),
+            "<ul>\n<li><a href=\"#5-the-tricks\">5. The tricks</a>\n<ul>\n<li><a href=\"#51-overrides\">5.1 Overrides</a></li>\n<li><a href=\"#52-fake-authority\">5.2 Fake authority</a></li>\n</ul>\n</li>\n<li><a href=\"#6-next\">6. Next</a></li>\n</ul>"
+        );
+    }
+
+    #[test]
+    fn deeply_nested_and_ordered_lists() {
+        let input = "1. a\n   1. b\n      - c\n   2. d\n2. e\n";
+        assert_eq!(
+            md_to_html(input),
+            "<ol>\n<li>a\n<ol>\n<li>b\n<ul>\n<li>c</li>\n</ul>\n</li>\n<li>d</li>\n</ol>\n</li>\n<li>e</li>\n</ol>"
+        );
+    }
+
+    #[test]
+    fn every_contents_href_resolves_to_exactly_one_heading_id() {
+        let input = "# Guide\n\n## Contents\n\n- [1. What prompt injection is](#1-what-prompt-injection-is)\n  - [5.1 Overrides and replacement instructions](#51-overrides-and-replacement-instructions)\n  - [5.2 Fake authority and role takeover](#52-fake-authority-and-role-takeover)\n\n## 1. What prompt injection is\n\n## 5. The tricks and the defense for each\n\n### 5.1 Overrides and replacement instructions\n\n### 5.2 Fake authority and role takeover\n\n### 5.1 Overrides and replacement instructions\n";
+        let output = md_to_html(input);
+        for href in [
+            "1-what-prompt-injection-is",
+            "51-overrides-and-replacement-instructions",
+            "52-fake-authority-and-role-takeover",
+        ] {
+            assert_eq!(
+                output.matches(&format!("id=\"{href}\"")).count(),
+                1,
+                "{}",
+                output
+            );
+            assert!(output.contains(&format!("href=\"#{href}\"")), "{}", output);
+        }
+        // The repeated heading is deduplicated, so ids stay unique.
+        assert!(output.contains("id=\"51-overrides-and-replacement-instructions-1\""));
     }
 }
