@@ -92,8 +92,10 @@ values and the two toolbars stay separate.
 
 - Input formats: `.md` and `.txt` only, and only in the folder you point at;
   subfolders are not scanned.
-- Markdown support includes headings (numbered sections), bold, italic, code,
-  links, tables, lists, quotes, and fenced code blocks.
+- Markdown support includes headings (numbered sections; every heading carries
+  a slug id, so contents and other in-page links resolve), bold, italic, code,
+  links, tables, lists (indented items nest inside their parent item), quotes,
+  and fenced code blocks.
 - Output never overwrites anything except the `.html` file with the same name
   as its source.
 - Pages are independent. A file converted later joins an existing folder

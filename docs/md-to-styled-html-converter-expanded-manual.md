@@ -103,6 +103,8 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 
 - **Same-folder output** -- each `.html` file is written next to its source file (`.md` or `.txt`); there is no output-directory option.
 - **Document title** -- the first `#` heading becomes the `<title>` and the header `<h1>` and is removed from the body; without one the file name is the tab title only.
+- **Heading anchors** -- every heading carries an `id` slug computed GitHub-style from its source text (lowercase, punctuation dropped so `5.1` becomes `51`, spaces become hyphens), excluding the injected section number; repeated headings get `-1`, `-2` suffixes and an explicit `id`/`name` attribute in the source heading wins. In-page `href="#..."` contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.
+- **Nested lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup.
 - **Self-contained** -- each HTML file includes all CSS and JS inline; no external dependencies.
 - **Nine themes** -- five dark and four light, picked by name from the `dark theme` and `light theme` menus. Picking a name applies it and switches to that mode.
 - **Compact toolbar** -- 24px fixed bar with a back button at the left, then print toggle, mode toggle, font toggle, two theme menus, brightness/saturation sliders. It wraps to two rows below 780px.
@@ -147,7 +149,7 @@ v7 is implemented in Rust. Same behavior as the original Python script, modular 
 | `src/html/toolbar.rs` | Module 4 (TOOLBAR_HTML) | Toolbar markup |
 | `src/html/builder.rs` | Module 4 (build_page) | Page assembly |
 | `src/parser/markdown.rs` | Module 3 (md_to_html) | Markdown parser |
-| `src/parser/inline.rs` | Module 3 (inline, escape_html) | Inline formatting |
+| `src/parser/inline.rs` | Module 3 (inline, escape_html, plain_text) | Inline formatting and plain text for heading slugs |
 | `src/io/files.rs` | Module 3 (TITLE_MAP, collect_source_files) | File discovery |
 | `src/io/convert.rs` | Module 3 (convert_file) | Conversion loop |
 | `src/main.rs` | Module 3 (main) | CLI entry point |

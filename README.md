@@ -168,7 +168,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-The suite has 48 tests covering the parser, escaping, page assembly, toolbar controls, the back button, the theme query and folder scan. CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
+The suite has 55 tests covering the parser, escaping, page assembly, toolbar controls, the back button, the theme query and folder scan. CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
 
 ## Limits
 
