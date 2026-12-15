@@ -1,4 +1,4 @@
-*[Open the foton markdown converter index page](https://chezhenkie.github.io/foton-md-html-converter/)*
+### *[Open the foton markdown converter index page](https://chezhenkie.github.io/foton-md-html-converter/)*
 
 <a href="https://chezhenkie.github.io/foton-md-html-converter/"><img src="docs/readme-hero.png" alt="Field Notes page split diagonally between the vercel light theme and the harbor dark theme"></a>
 
