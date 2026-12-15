@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.9.3]
+
+### Fixed
+
+- The Windows installers now include the README pictures under `docs\` and an illustrated `about.html` overview page in the install folder, with an About Start Menu entry, so the installed README no longer has broken images.
+
 ## [1.9.2]
 
 ### Fixed

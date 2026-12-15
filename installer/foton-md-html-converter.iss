@@ -67,9 +67,12 @@ VersionInfoProductVersion={#AppVersion}.0
 Source: "{#DistDir}\{#SourceExe}"; DestDir: "{app}"; DestName: "foton-md-html-converter.exe"; Flags: ignoreversion
 Source: "{#RepoRoot}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoRoot}\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RepoRoot}\installer\about.html"; DestDir: "{app}"; DestName: "about.html"; Flags: ignoreversion
+Source: "{#RepoRoot}\docs\readme-*.png"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\foton-md-html-converter"; Filename: "{app}\foton-md-html-converter.exe"; Comment: "Markdown to styled HTML converter"
+Name: "{userprograms}\About foton-md-html-converter"; Filename: "{app}\about.html"; Comment: "What foton-md-html-converter is about"
 Name: "{userprograms}\Uninstall foton-md-html-converter"; Filename: "{uninstallexe}"; Comment: "Uninstall foton-md-html-converter"
 
 [Tasks]

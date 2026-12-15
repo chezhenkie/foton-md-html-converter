@@ -63,7 +63,7 @@ Download the binary from the [latest release](https://github.com/chezhenkie/foto
 | Linux ARM64 | `foton-md-html-converter-linux-arm64` | static musl ARM64 |
 | macOS Apple Silicon | `foton-md-html-converter-macos-arm64` | ad-hoc signed, not notarized |
 
-The Windows setup executables install per-user, without an admin prompt, to `%LOCALAPPDATA%\Programs\foton-md-html-converter`. They add a Start Menu entry and an uninstaller, and optionally add the folder to the user PATH. `foton-md-html-converter-windows-x64-setup.exe` and `foton-md-html-converter-windows-aarch64-setup.exe` share one AppId, so a change of architecture upgrades in place. For a silent install run the setup with `/VERYSILENT`; add `/TASKS=` to skip the PATH entry.
+The Windows setup executables install per-user, without an admin prompt, to `%LOCALAPPDATA%\Programs\foton-md-html-converter`. The folder holds the binary, `LICENSE`, `README.md`, an illustrated `about.html` page with its pictures under `docs\`, and an uninstaller; the Start Menu gets the converter, the about page and the uninstaller, and the setup optionally adds the folder to the user PATH. `foton-md-html-converter-windows-x64-setup.exe` and `foton-md-html-converter-windows-aarch64-setup.exe` share one AppId, so a change of architecture upgrades in place. For a silent install run the setup with `/VERYSILENT`; add `/TASKS=` to skip the PATH entry.
 
 On Linux, mark the downloaded file executable:
 
