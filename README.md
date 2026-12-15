@@ -22,7 +22,7 @@ The same Field Notes page in four states:
 <img src="docs/readme-vercel.png" width="400" alt="Field Notes in the vercel light theme"> <img src="docs/readme-github.png" width="400" alt="Field Notes in the github dark theme"><br>
 <img src="docs/readme-ayu.png" width="400" alt="Field Notes in the ayu dark theme"> <img src="docs/readme-print.png" width="400" alt="Field Notes in the print friendly palette">
 
-`docs/demo.html` is the page in these images. Open it in a browser to try the toolbar and the theme menus.
+`docs/demo.html` is the page in these images. Open it in a browser to try the toolbar and the theme menus. The GitHub Pages index at [chezhenkie.github.io/foton-md-html-converter](https://chezhenkie.github.io/foton-md-html-converter/) lists the sample pages and project docs.
 
 ## Shared theme names
 
