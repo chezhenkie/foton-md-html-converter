@@ -30,7 +30,7 @@ The [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-
 
 ## Toolbar
 
-The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page. `print friendly` switches the page to the print palette. The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code and table labels keep their own faces. The two theme menus list five dark and four light names, and each mode keeps its own pick. Brightness and saturation have seven steps each and shift the current palette only. At 780 px or narrower the bar wraps to two rows.
+The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page. `print friendly` switches the page to the print palette. The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code stays monospace and tables stay UI sans. The two theme menus list five dark and four light names, and each mode keeps its own pick. Brightness and saturation have seven steps each and shift the current palette only. At 780 px or narrower the bar wraps to two rows.
 
 <img src="docs/readme-bar-light.png" width="800" alt="Toolbar in light mode">
 <img src="docs/readme-bar-dark.png" width="800" alt="Toolbar in dark mode">

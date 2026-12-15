@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.9.2]
+
+### Fixed
+
+- Table cell text, including emphasis inside a table, stays sans-serif in both font positions instead of turning serif when the serif font switch is on. Code stays monospace.
+
 ## [1.9.1]
 
 ### Fixed

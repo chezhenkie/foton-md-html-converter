@@ -101,7 +101,7 @@ Button: 18px high, 1px border, radius 2px, padding 0 6px 3px. Fold caret: 3x4px 
 
 Back: weight 300, `letter-spacing:.2px`, arrow dropped 1px to sit on the label line; the disabled state is opacity .4 with the default cursor and the title `No earlier page`.
 
-Font switch: ON = `var(--font-ui)`, OFF = `var(--font-serif)`, and it drives body text and headings only. Every theme opens sans; a theme pick keeps the current font. The lede, `em` and callouts are serif italic in both positions. Code and table header labels keep their own faces.
+Font switch: ON = `var(--font-ui)`, OFF = `var(--font-serif)`, and it drives body text and headings only. Every theme opens sans; a theme pick keeps the current font. The lede, `em` and callouts are serif italic in both positions. Code stays monospace; table headers, table cells and `em` inside a table stay UI sans in both positions.
 
 Menus: `role="menu"` with `menuitemradio` rows. Picking a name applies it, switches to that mode, closes the menu and returns focus to the button. Opening focuses the checked row; arrows move, Home and End jump, Escape closes, a click outside closes.
 
@@ -157,7 +157,7 @@ The document uses the six theme values and nothing else.
 | Emphasis | `em` serif italic `--accent`; `strong` `--accent` 600 |
 | Table | `--card` surface, 1px `--page-line` border |
 | th | UI font, 12.5px uppercase `--page-muted` on `--card`; 2px `--accent` bottom rule |
-| td | 14.5px `--page-ink`, 1px `--page-line` bottom border; even rows `--page-bg` |
+| td | UI font, 14.5px `--page-ink`, 1px `--page-line` bottom border; `em` inside a table inherits the UI face |
 | Callout | 4px `--accent` left border, `--card` fill, serif italic `--page-muted` |
 | Inline code | Mono 13px, transparent fill, 1px `--page-line` border |
 | Code block | Mono 13px, `--card` fill, 1px `--page-line` border |
@@ -398,7 +398,8 @@ strong{color:var(--accent);font-weight:600;transition:color .25s}
 table{width:100%;border-collapse:collapse;margin:20px 0 28px;background:var(--card);border:1px solid var(--page-line);transition:background .25s,border-color .25s}
 th,td{text-align:left;padding:10px 14px;vertical-align:top}
 th{font-family:var(--font-ui);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--page-muted);background:var(--card);border-bottom:2px solid var(--accent);font-weight:600;transition:background .25s,color .25s,border-color .25s}
-td{font-size:14.5px;border-bottom:1px solid var(--page-line);color:var(--page-ink);transition:background .25s,border-color .25s,color .25s}
+td{font-family:var(--font-ui);font-size:14.5px;border-bottom:1px solid var(--page-line);color:var(--page-ink);transition:background .25s,border-color .25s,color .25s}
+table em{font-family:inherit}
 tr:last-child td{border-bottom:none}
 .callout{border-left:4px solid var(--accent);background:var(--card);padding:16px 20px;margin:22px 0;font-family:var(--font-serif);font-style:italic;color:var(--page-muted);transition:background .25s,border-color .25s,color .25s}
 .callout strong{font-family:var(--font-ui);font-style:normal}

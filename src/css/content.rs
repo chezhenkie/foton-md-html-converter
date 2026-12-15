@@ -17,7 +17,8 @@ strong{color:var(--accent);font-weight:600;transition:color .25s}
 table{width:100%;border-collapse:collapse;margin:20px 0 28px;background:var(--card);border:1px solid var(--page-line);transition:background .25s,border-color .25s}
 th,td{text-align:left;padding:10px 14px;vertical-align:top}
 th{font-family:var(--font-ui);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--page-muted);background:var(--card);border-bottom:2px solid var(--accent);font-weight:600;transition:background .25s,color .25s,border-color .25s}
-td{font-size:14.5px;border-bottom:1px solid var(--page-line);color:var(--page-ink);transition:background .25s,border-color .25s,color .25s}
+td{font-family:var(--font-ui);font-size:14.5px;border-bottom:1px solid var(--page-line);color:var(--page-ink);transition:background .25s,border-color .25s,color .25s}
+table em{font-family:inherit}
 tr:last-child td{border-bottom:none}
 .callout{border-left:4px solid var(--accent);background:var(--card);padding:16px 20px;margin:22px 0;font-family:var(--font-serif);font-style:italic;color:var(--page-muted);transition:background .25s,border-color .25s,color .25s}
 .callout strong{font-family:var(--font-ui);font-style:normal}
@@ -28,3 +29,19 @@ code{font-family:var(--font-mono);font-size:13px;background:transparent;color:va
 pre{background:var(--card);color:var(--page-ink);border:1px solid var(--page-line);padding:16px 20px;border-radius:4px;overflow-x:auto;margin:18px 0 24px;font-family:var(--font-mono);font-size:13px;line-height:1.6;transition:background .25s,color .25s,border-color .25s}
 pre code{background:none;color:inherit;border:0;padding:0}
 @media(max-width:620px){.wrap{padding:66px 18px 72px}h1{font-size:28px}}"#;
+
+#[cfg(test)]
+mod tests {
+    use super::CONTENT_CSS;
+
+    #[test]
+    fn table_and_code_text_never_take_the_serif_face() {
+        assert!(CONTENT_CSS.contains("th{font-family:var(--font-ui);"));
+        assert!(CONTENT_CSS.contains("td{font-family:var(--font-ui);"));
+        assert!(CONTENT_CSS.contains("table em{font-family:inherit}"));
+        assert!(CONTENT_CSS.contains("code{font-family:var(--font-mono);"));
+        assert!(
+            CONTENT_CSS.contains("font-family:var(--font-mono);font-size:13px;line-height:1.6")
+        );
+    }
+}

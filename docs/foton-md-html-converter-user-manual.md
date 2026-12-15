@@ -62,7 +62,7 @@ controls at the top right.
   page follows your system preference, unless the address carries a theme
   query such as `?mode=dark&dark=harbor&light=orng`.
 - **Font toggle** - switches body and headings between serif and sans-serif.
-  Every theme starts sans; code keeps its own face.
+  Every theme starts sans; code stays monospace and tables stay sans-serif.
 - **Theme menus** - `dark theme` lists harbor, github, solarized, oledblack
   and ayu; `light theme` lists vercel, tokyonight, cursor and orng. Dark opens
   on harbor and light on vercel. Picking a name applies it and switches to that

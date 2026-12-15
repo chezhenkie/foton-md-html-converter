@@ -110,7 +110,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 - **Compact toolbar** -- 24px fixed bar with a back button at the left, then print toggle, mode toggle, font toggle, two theme menus, brightness/saturation sliders. It wraps to two rows below 780px.
 - **ThemeEngine** -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step).
 - **Print state** -- forces a white page with black ink; a real print drops the toolbar.
-- **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, and code keeps its own face.
+- **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif.
 - **System preference** -- detects `prefers-color-scheme` on load and applies matching mode.
 - **Theme query** -- `?mode=dark|light&dark=<name>&light=<name>` opens the page in that state and is carried into every local `.html` link; unknown names are ignored and a page without the query follows the system preference. The query carries names, not values, so each page uses its own palette and a project can retune it independently as long as the nine names stay.
 - **Shared theme names** -- the nine names match the simpleflow diagram skill for links between the tools. A link carries the mode and both names, and each page resolves them through its own table; the six values and the two toolbars stay separate, and one index can list diagram pages and converted markdown pages together.
