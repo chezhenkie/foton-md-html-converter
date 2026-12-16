@@ -63,7 +63,6 @@ h1,h2,h3,h4,h5,h6{
 }
 a{color:var(--accent);text-decoration:none;transition:color .2s}
 a:hover{text-decoration:underline}
-hr{border:none;border-top:1px solid var(--line);margin:2em 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
   @page{margin:12mm}
@@ -200,6 +199,8 @@ mod tests {
         assert!(css.contains("@media print{\n  @page{margin:12mm}\n  #tb{display:none}\n  .wrap{max-width:none!important;padding:0!important}"));
         assert!(css.contains("header,table,pre,.callout,.kicker,.lede,.rule{break-inside:avoid}"));
         assert!(!css.contains("print-color-adjust"));
+        assert!(!css.contains("hr{border:none;"));
+        assert!(!css.contains("var(--line)"));
         assert!(!css.contains("color-scheme:light!important"));
         assert!(!css.contains("--mock-weight:calc") && !css.contains("--mock-scale:calc"));
     }

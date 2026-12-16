@@ -48,7 +48,7 @@ A query of the form `?mode=dark|light&dark=<name>&light=<name>&bold=<weight>&siz
 |---|---|---|
 | `--page-bg` | `bg` | page background; also the toolbar fill |
 | `--page-ink` | `ink` | body text, headings, table header text |
-| `--page-muted` | `muted` | lede small text, kicker, callout text, table header labels |
+| `--page-muted` | `muted` | kicker, callout text, table header labels |
 | `--page-line` | `line` | hairlines, table, code and chip borders |
 | `--card` | `card` | table surface, callouts, code blocks |
 | `--accent` | `accent` | links, emphasis, section number, markers, header rule |
@@ -126,7 +126,7 @@ Input on bold or size writes `--mock-weight`, `--mock-weight-strong` and `--mock
 
 ### Typography behavior
 
-Boldness sets body and heading weight through `--mock-weight`; `h3`, `strong` and `th` use `--mock-weight-strong` (`bold + 200`, capped at 900). Size sets `--mock-scale` to `size / 16` and scales content font sizes with `calc(px * var(--mock-scale))`: kicker 12, lede 18, lede small 12.5, h1 38, h2 26, h2 `.num` 14, h3 19, th 12.5, td 14.5, code and pre 13, mobile h1 28. Body text and callouts inherit the scaled body size; the toolbar keeps its own sizes.
+Boldness sets body and heading weight through `--mock-weight`; `h3`, `strong` and `th` use `--mock-weight-strong` (`bold + 200`, capped at 900). Size sets `--mock-scale` to `size / 16` and scales content font sizes with `calc(px * var(--mock-scale))`: kicker 12, lede 18, h1 38, h2 26, h2 `.num` 14, h3 19, th 12.5, td 14.5, code and pre 13, mobile h1 28. Body text and callouts inherit the scaled body size; the toolbar keeps its own sizes.
 
 Font switch: ON = `var(--font-ui)`, OFF = `var(--font-serif)`, and it drives body text and headings only. Every theme opens sans; a theme pick keeps the current font. Lede, `em` and callouts are serif italic in both positions. Code stays monospace; table headers, table cells and `em` inside a table stay UI sans in both positions.
 
@@ -191,7 +191,7 @@ The document uses the six theme values and the typography tokens.
 | Header rule | 3px `--accent` top border, 28px top padding |
 | Kicker | UI font, `calc(12px * var(--mock-scale))`, uppercase, 0.22em, `--page-muted` |
 | h1 | `calc(38px * var(--mock-scale))`, weight `var(--mock-weight)`, `--page-ink`; `h1 em` italic `--accent` |
-| Lede | serif italic, `calc(18px * var(--mock-scale))`, `--accent`; `small` `calc(12.5px * var(--mock-scale))` UI font |
+| Lede | serif italic, `calc(18px * var(--mock-scale))`, `--accent` |
 | h2 | `calc(26px * var(--mock-scale))`, weight `var(--mock-weight)`, `--page-ink`, 56px top margin; `.num` `calc(14px * var(--mock-scale))` `--accent` superscript |
 | Section rule | 1px `--page-line` |
 | h3 | `calc(19px * var(--mock-scale))`, weight `var(--mock-weight-strong)`, `--page-ink` |
@@ -353,7 +353,6 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive"
 #tb .tb-btn.back{font-weight:300;letter-spacing:.2px;margin-right:auto}
 #tb .tb-btn.back svg{transform:translateY(1px)}
 #tb .brk{display:none}
-#tb .tb-btn.on{background:var(--tb-ink);color:var(--page-bg);border-color:var(--tb-ink)}
 #tb .tb-btn.fold{min-width:74px}
 #tb .tb-btn.fold::after{
   content:"";width:0;height:0;margin-left:4px;
@@ -1060,7 +1059,6 @@ header{border-top:3px solid var(--accent);padding-top:28px;margin-bottom:8px;tra
 h1{font-size:calc(38px * var(--mock-scale));font-weight:var(--mock-weight);line-height:1.2;color:var(--page-ink);margin:0 0 12px;letter-spacing:-.01em;transition:color .25s}
 h1 em{font-style:italic;color:var(--accent);transition:color .25s}
 .lede{font-family:var(--font-serif);font-size:calc(18px * var(--mock-scale));line-height:1.5;color:var(--accent);margin:0 0 4px;font-style:italic;transition:color .25s}
-.lede small{display:block;font-style:normal;font-family:var(--font-ui);font-size:calc(12.5px * var(--mock-scale));color:var(--page-muted);margin-top:10px;transition:color .25s}
 h2{font-size:calc(26px * var(--mock-scale));font-weight:var(--mock-weight);color:var(--page-ink);margin:56px 0 6px;letter-spacing:-.01em;transition:color .25s}
 h2 .num{font-family:var(--font-ui);font-size:calc(14px * var(--mock-scale));color:var(--accent);vertical-align:super;margin-right:8px;transition:color .25s}
 h2+.rule{height:1px;background:var(--page-line);margin:0 0 22px;transition:background .25s}
@@ -1163,7 +1161,6 @@ h1,h2,h3,h4,h5,h6{
 }
 a{color:var(--accent);text-decoration:none;transition:color .2s}
 a:hover{text-decoration:underline}
-hr{border:none;border-top:1px solid var(--line);margin:2em 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
   @page{margin:12mm}

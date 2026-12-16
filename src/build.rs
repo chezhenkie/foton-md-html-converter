@@ -9,12 +9,13 @@ fn main() {
     } else {
         "x64"
     };
+    let version = format!("{}.0", env!("CARGO_PKG_VERSION"));
     let mut res = winresource::WindowsResource::new();
     res.set("FileDescription", "Markdown to styled HTML converter");
     res.set("ProductName", &format!("foton-md-html-converter-{arch}"));
     res.set("CompanyName", "westercoder");
-    res.set("FileVersion", "1.10.0.0");
-    res.set("ProductVersion", "1.10.0.0");
+    res.set("FileVersion", &version);
+    res.set("ProductVersion", &version);
     res.set("LegalCopyright", "Copyright 2026 westercoder");
     res.set(
         "OriginalFilename",

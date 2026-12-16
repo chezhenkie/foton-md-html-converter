@@ -5,7 +5,6 @@ header{border-top:3px solid var(--accent);padding-top:28px;margin-bottom:8px;tra
 h1{font-size:calc(38px * var(--mock-scale));font-weight:var(--mock-weight);line-height:1.2;color:var(--page-ink);margin:0 0 12px;letter-spacing:-.01em;transition:color .25s}
 h1 em{font-style:italic;color:var(--accent);transition:color .25s}
 .lede{font-family:var(--font-serif);font-size:calc(18px * var(--mock-scale));line-height:1.5;color:var(--accent);margin:0 0 4px;font-style:italic;transition:color .25s}
-.lede small{display:block;font-style:normal;font-family:var(--font-ui);font-size:calc(12.5px * var(--mock-scale));color:var(--page-muted);margin-top:10px;transition:color .25s}
 h2{font-size:calc(26px * var(--mock-scale));font-weight:var(--mock-weight);color:var(--page-ink);margin:56px 0 6px;letter-spacing:-.01em;transition:color .25s}
 h2 .num{font-family:var(--font-ui);font-size:calc(14px * var(--mock-scale));color:var(--accent);vertical-align:super;margin-right:8px;transition:color .25s}
 h2+.rule{height:1px;background:var(--page-line);margin:0 0 22px;transition:background .25s}
@@ -47,6 +46,7 @@ mod tests {
 
     #[test]
     fn header_rule_is_three_pixels_and_typography_scales() {
+        assert!(!CONTENT_CSS.contains(".lede small"));
         assert!(CONTENT_CSS.contains("header{border-top:3px solid var(--accent);"));
         assert!(!CONTENT_CSS.contains("border-top:6px"));
         for size in [
@@ -56,7 +56,6 @@ mod tests {
             "h3{font-weight:var(--mock-weight-strong);color:var(--page-ink);font-size:calc(19px * var(--mock-scale));",
             ".kicker{font-family:var(--font-ui);font-size:calc(12px * var(--mock-scale));",
             ".lede{font-family:var(--font-serif);font-size:calc(18px * var(--mock-scale));",
-            ".lede small{display:block;font-style:normal;font-family:var(--font-ui);font-size:calc(12.5px * var(--mock-scale));",
             "th{font-family:var(--font-ui);font-size:calc(12.5px * var(--mock-scale));",
             "td{font-family:var(--font-ui);font-size:calc(14.5px * var(--mock-scale));",
             "h1{font-size:calc(28px * var(--mock-scale))",

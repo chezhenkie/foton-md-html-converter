@@ -18,7 +18,6 @@ pub const TOOLBAR_CSS: &str = r#"#tb{
 #tb .tb-btn.back{font-weight:300;letter-spacing:.2px;margin-right:auto}
 #tb .tb-btn.back svg{transform:translateY(1px)}
 #tb .brk{display:none}
-#tb .tb-btn.on{background:var(--tb-ink);color:var(--page-bg);border-color:var(--tb-ink)}
 #tb .tb-btn.fold{min-width:74px}
 #tb .tb-btn.fold::after{
   content:"";width:0;height:0;margin-left:4px;
@@ -114,6 +113,7 @@ mod tests {
 
     #[test]
     fn toolbar_has_no_dividers_and_uses_tuned_control_sizes() {
+        assert!(!TOOLBAR_CSS.contains(".tb-btn.on"));
         assert!(!TOOLBAR_CSS.contains(".s{"));
         assert!(TOOLBAR_CSS.contains("height:21px;padding:0 8px;"));
         assert!(TOOLBAR_CSS.contains("font-size:11px;font-weight:600;"));

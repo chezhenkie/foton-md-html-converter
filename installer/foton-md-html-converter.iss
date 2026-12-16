@@ -90,6 +90,9 @@ function SendMessageTimeout(hWnd: Integer; Msg, wParam: Cardinal; lParam: String
   fuFlags, uTimeout: Cardinal; var lpdwResult: Cardinal): Integer;
   external 'SendMessageTimeoutW@user32.dll stdcall';
 
+function RegDeleteKeyW(hKey: Integer; SubKey: String): Integer;
+  external 'RegDeleteKeyW@advapi32.dll stdcall';
+
 procedure NotifyEnvironmentChange;
 var
   Res: Cardinal;
@@ -233,12 +236,14 @@ begin
   if (not HasValue) or (not ListHasEntry(Current, Entry)) then
   begin
     RegDeleteValue(HKEY_CURRENT_USER, MarkerKey, 'PathAdded');
+    RegDeleteKeyW(HKEY_CURRENT_USER, MarkerKey);
     Log('PATH does not contain ' + Entry);
     Exit;
   end;
   Updated := RemoveEntry(Current, Entry);
   RegWriteExpandStringValue(HKEY_CURRENT_USER, EnvKey, 'Path', Updated);
   RegDeleteValue(HKEY_CURRENT_USER, MarkerKey, 'PathAdded');
+  RegDeleteKeyW(HKEY_CURRENT_USER, MarkerKey);
   Log('PATH entry removed: ' + Entry);
   NotifyEnvironmentChange;
 end;

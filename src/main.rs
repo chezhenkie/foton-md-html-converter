@@ -46,11 +46,16 @@ fn convert_directory(dir: &Path, kicker: Option<&str>) {
         md_files.len(),
         dir.display()
     );
+    let mut failed = 0usize;
     for md_file in md_files {
         if let Err(e) = foton_md_html_converter::io::convert::convert_file(&md_file, kicker) {
             err!("{}", e);
-            process::exit(1);
+            failed += 1;
         }
+    }
+    if failed > 0 {
+        err!("\nDone with {} error(s)", failed);
+        process::exit(1);
     }
     out!("\nDone: {}", dir.display());
 }

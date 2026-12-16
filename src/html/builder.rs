@@ -74,6 +74,7 @@ pub fn build_page(
 ) -> String {
     let title = escape_html(title);
     let kicker_html = kicker
+        .filter(|k| !k.is_empty())
         .map(|k| format!("<p class=\"kicker\">{}</p>\n", escape_html(k)))
         .unwrap_or_default();
     let lede_html = if lede.is_empty() {
@@ -131,6 +132,8 @@ mod tests {
         let page = build_page("T", None, "", "<p>x</p>", None);
         assert!(!page.contains("class=\"kicker\""));
         assert!(!page.contains("class=\"lede\""));
+        let page = build_page("T", None, "", "<p>x</p>", Some(""));
+        assert!(!page.contains("class=\"kicker\""));
     }
 
     #[test]
