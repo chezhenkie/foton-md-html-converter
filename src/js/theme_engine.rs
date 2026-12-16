@@ -113,7 +113,7 @@ pub const THEME_ENGINE_JS: &str = r##"const ThemeEngine=(function(){
 
   const THEMES={
     dark:{
-      harbor:{bg:'#0F1A2B',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'},
+      harbor:{bg:'#0C192E',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'},
       github:{bg:'#0D1117',card:'#010409',ink:'#C9D1D9',muted:'#8B949E',line:'#6E7681',accent:'#3B82F6'},
       solarized:{bg:'#002B36',card:'#073642',ink:'#9DB0B0',muted:'#8FA5AA',line:'#93A1A1',accent:'#D96F3C'},
       oledblack:{bg:'#000000',card:'#1A1A1A',ink:'#EDEDED',muted:'#A8A8A8',line:'#6E6E6E',accent:'#D4D4D4'},
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn theme_values_and_fallbacks_are_unchanged() {
-        assert!(THEME_ENGINE_JS.contains("harbor:{bg:'#0F1A2B',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'}"));
+        assert!(THEME_ENGINE_JS.contains("harbor:{bg:'#0C192E',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'}"));
         assert!(THEME_ENGINE_JS.contains("vercel:{bg:'#F3F3F1',card:'#FFFFFF',ink:'#20242A',muted:'#4E545C',line:'#C9CCD1',accent:'#9A6400'}"));
         assert!(
             THEME_ENGINE_JS.contains("const dark=Object.prototype.hasOwnProperty.call(THEMES.dark,state.dark)?state.dark:'harbor';")

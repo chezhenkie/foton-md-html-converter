@@ -25,7 +25,7 @@ const THEME_BASE: &str = r##":root{
 }
 html[data-theme="dark"]{
   color-scheme:only dark;
-  --page-bg:#0F1A2B;
+  --page-bg:#0C192E;
   --page-ink:#C9C9C9;
   --page-muted:#999999;
   --page-line:#737373;

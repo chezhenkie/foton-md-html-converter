@@ -12,7 +12,7 @@ A theme is a name, a mode and six values: page background, card fill, ink, muted
 
 | Theme | Mode | `bg` | `card` | `ink` | `muted` | `line` | `accent` |
 |---|---|---|---|---|---|---|---|
-| harbor | dark | `#0F1A2B` | `#143231` | `#C9C9C9` | `#999999` | `#737373` | `#4FD1C5` |
+| harbor | dark | `#0C192E` | `#143231` | `#C9C9C9` | `#999999` | `#737373` | `#4FD1C5` |
 | github | dark | `#0D1117` | `#010409` | `#C9D1D9` | `#8B949E` | `#6E7681` | `#3B82F6` |
 | solarized | dark | `#002B36` | `#073642` | `#9DB0B0` | `#8FA5AA` | `#93A1A1` | `#D96F3C` |
 | oledblack | dark | `#000000` | `#1A1A1A` | `#EDEDED` | `#A8A8A8` | `#6E6E6E` | `#D4D4D4` |
@@ -609,7 +609,7 @@ const ThemeEngine=(function(){
 
   const THEMES={
     dark:{
-      harbor:{bg:'#0F1A2B',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'},
+      harbor:{bg:'#0C192E',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'},
       github:{bg:'#0D1117',card:'#010409',ink:'#C9D1D9',muted:'#8B949E',line:'#6E7681',accent:'#3B82F6'},
       solarized:{bg:'#002B36',card:'#073642',ink:'#9DB0B0',muted:'#8FA5AA',line:'#93A1A1',accent:'#D96F3C'},
       oledblack:{bg:'#000000',card:'#1A1A1A',ink:'#EDEDED',muted:'#A8A8A8',line:'#6E6E6E',accent:'#D4D4D4'},
@@ -1133,7 +1133,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 }
 html[data-theme="dark"]{
   color-scheme:only dark;
-  --page-bg:#0F1A2B;
+  --page-bg:#0C192E;
   --page-ink:#C9C9C9;
   --page-muted:#999999;
   --page-line:#737373;
