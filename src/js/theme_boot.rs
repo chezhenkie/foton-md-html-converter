@@ -2,7 +2,10 @@ pub const THEME_BOOT_JS: &str = r#"(function(){
   var p=/[?&]mode=(dark|light)\b/.exec(window.location.search||'');
   var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
   var root=document.documentElement;
-  root.setAttribute('data-theme',p?p[1]:(mq&&mq.matches?'dark':'light'));
+  var mode=p?p[1]:(mq&&mq.matches?'dark':'light');
+  root.setAttribute('data-theme',mode);
+  var scheme=document.querySelector('meta[name="color-scheme"]');
+  if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');
   root.setAttribute('data-font','sans-serif');
   var s=window.location.search||'';
   var bm=/[?&]bold=(\d+)\b/.exec(s);
@@ -23,11 +26,15 @@ mod tests {
 
     #[test]
     fn boot_sets_theme_and_typography_before_paint_without_print_state() {
+        assert!(THEME_BOOT_JS.contains("var mode=p?p[1]:(mq&&mq.matches?'dark':'light');"));
+        assert!(THEME_BOOT_JS.contains("root.setAttribute('data-theme',mode);"));
         assert!(
-            THEME_BOOT_JS.contains(
-                "root.setAttribute('data-theme',p?p[1]:(mq&&mq.matches?'dark':'light'));"
-            )
+            THEME_BOOT_JS
+                .contains("var scheme=document.querySelector('meta[name=\"color-scheme\"]');")
         );
+        assert!(THEME_BOOT_JS.contains(
+            "if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');"
+        ));
         assert!(THEME_BOOT_JS.contains("root.setAttribute('data-font','sans-serif');"));
         assert!(!THEME_BOOT_JS.contains("data-print"));
         assert!(THEME_BOOT_JS.contains("var bm=/[?&]bold=(\\d+)\\b/.exec(s);"));

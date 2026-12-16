@@ -13,6 +13,8 @@ const PAGE_PRE: &str = r#"<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock" content="">
 <title>"#;
 
 const PAGE_MID: &str = r#"  </header>
@@ -174,6 +176,13 @@ mod tests {
         assert!(page.contains("id=\"theme-menu\""));
         assert!(page.contains("id=\"adjust-panel\""));
         assert!(page.contains("id=\"print\" type=\"button\" role=\"menuitemradio\" aria-checked=\"false\" data-mode=\"light\" data-name=\"print\""));
+    }
+
+    #[test]
+    fn page_opts_out_of_forced_dark_plugins() {
+        let page = build_page("T", None, "", "", None);
+        assert!(page.contains("<meta name=\"color-scheme\" content=\"light dark\">"));
+        assert!(page.contains("<meta name=\"darkreader-lock\" content=\"\">"));
     }
 
     #[test]

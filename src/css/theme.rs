@@ -4,7 +4,7 @@ const GEIST_WOFF2: &[u8] = include_bytes!("../assets/fonts/Geist[wght].woff2");
 const GEIST_MONO_WOFF2: &[u8] = include_bytes!("../assets/fonts/GeistMono[wght].woff2");
 
 const THEME_BASE: &str = r##":root{
-  color-scheme:light;
+  color-scheme:only light;
   --page-bg:#F3F3F1;
   --page-ink:#20242A;
   --page-muted:#4E545C;
@@ -24,7 +24,7 @@ const THEME_BASE: &str = r##":root{
   --mock-scale:1;
 }
 html[data-theme="dark"]{
-  color-scheme:dark;
+  color-scheme:only dark;
   --page-bg:#0F1A2B;
   --page-ink:#C9C9C9;
   --page-muted:#999999;
@@ -201,6 +201,10 @@ mod tests {
         assert!(!css.contains("print-color-adjust"));
         assert!(!css.contains("hr{border:none;"));
         assert!(!css.contains("var(--line)"));
+        assert!(css.contains("color-scheme:only light;"));
+        assert!(css.contains("color-scheme:only dark;"));
+        assert!(!css.contains("color-scheme:light;"));
+        assert!(!css.contains("color-scheme:dark;"));
         assert!(!css.contains("color-scheme:light!important"));
         assert!(!css.contains("--mock-weight:calc") && !css.contains("--mock-scale:calc"));
     }

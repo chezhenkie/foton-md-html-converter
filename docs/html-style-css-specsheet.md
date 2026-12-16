@@ -65,6 +65,13 @@ A query of the form `?mode=dark|light&dark=<name>&light=<name>&bold=<weight>&siz
 
 `html[data-theme="dark"]` mirrors the `harbor` values and `html[data-theme="light"]` the `vercel` values, so the first paint is already correct. The boot script also writes the three typography tokens from the query before first paint. There is no print state attribute and no print palette token; `print` is an ordinary light theme.
 
+Forced-dark opt-out: the head carries `<meta name="color-scheme" content="light dark">` and
+`<meta name="darkreader-lock" content="">`; the boot script and `ThemeEngine.apply` narrow the
+color-scheme meta to `only light` or `only dark` for the selected mode, and the theme CSS
+declares the same `only` values on `:root` and `html[data-theme="dark"]`, so Dark Reader in its
+default Dynamic mode and Chromium Auto Dark Theme leave the page to its own themes. Dark
+Reader Filter modes do not check the lock.
+
 ---
 
 ## 3. Theme Engine
@@ -465,7 +472,10 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive"
   var p=/[?&]mode=(dark|light)\b/.exec(window.location.search||'');
   var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
   var root=document.documentElement;
-  root.setAttribute('data-theme',p?p[1]:(mq&&mq.matches?'dark':'light'));
+  var mode=p?p[1]:(mq&&mq.matches?'dark':'light');
+  root.setAttribute('data-theme',mode);
+  var scheme=document.querySelector('meta[name="color-scheme"]');
+  if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');
   root.setAttribute('data-font','sans-serif');
   var s=window.location.search||'';
   var bm=/[?&]bold=(\d+)\b/.exec(s);
@@ -631,6 +641,8 @@ const ThemeEngine=(function(){
     const size=parseSize(state.size)||16;
 
     const root=document.documentElement;
+    const scheme=document.querySelector('meta[name="color-scheme"]');
+    if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');
     root.setAttribute('data-theme',mode);
     root.setAttribute('data-font',font);
     root.setAttribute('data-dark',dark);
@@ -1100,7 +1112,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
   font-display:swap;
 }
 :root{
-  color-scheme:light;
+  color-scheme:only light;
   --page-bg:#F3F3F1;
   --page-ink:#20242A;
   --page-muted:#4E545C;
@@ -1120,7 +1132,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
   --mock-scale:1;
 }
 html[data-theme="dark"]{
-  color-scheme:dark;
+  color-scheme:only dark;
   --page-bg:#0F1A2B;
   --page-ink:#C9C9C9;
   --page-muted:#999999;

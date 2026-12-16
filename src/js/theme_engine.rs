@@ -145,6 +145,8 @@ pub const THEME_ENGINE_JS: &str = r##"const ThemeEngine=(function(){
     const size=parseSize(state.size)||16;
 
     const root=document.documentElement;
+    const scheme=document.querySelector('meta[name="color-scheme"]');
+    if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');
     root.setAttribute('data-theme',mode);
     root.setAttribute('data-font',font);
     root.setAttribute('data-dark',dark);
@@ -207,6 +209,13 @@ mod tests {
         );
         assert!(!THEME_ENGINE_JS.contains("THEMES.dark[state.dark]"));
         assert!(!THEME_ENGINE_JS.contains("THEMES.light[state.light]"));
+        assert!(
+            THEME_ENGINE_JS
+                .contains("const scheme=document.querySelector('meta[name=\"color-scheme\"]');")
+        );
+        assert!(THEME_ENGINE_JS.contains(
+            "if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');"
+        ));
         assert!(THEME_ENGINE_JS.contains("root.setAttribute('data-theme',mode);"));
         assert!(THEME_ENGINE_JS.contains("root.setAttribute('data-dark',dark);"));
         assert!(THEME_ENGINE_JS.contains("root.setAttribute('data-light',light);"));

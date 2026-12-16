@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock" content="">
 <title>foton markdown converter - pages and documents</title>
 <meta name="description" content="foton-md-html-converter: Markdown and plain text to self-contained styled HTML. Sample pages and project docs.">
 <!-- Geist and Geist Mono fonts: Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font), SIL Open Font License 1.1 (https://openfontlicense.org). -->
@@ -441,7 +443,7 @@ qQMzrR5tbWvkVyFLexjil1R0R74L0wLvDs5BeqpifVtYeGeNs7/v73x3NE/dacJXVrue1cG8G31bmimc
   font-display:swap;
 }
 :root{
-  color-scheme:light;
+  color-scheme:only light;
   --page-bg:#F3F3F1;
   --page-ink:#20242A;
   --page-muted:#4E545C;
@@ -461,7 +463,7 @@ qQMzrR5tbWvkVyFLexjil1R0R74L0wLvDs5BeqpifVtYeGeNs7/v73x3NE/dacJXVrue1cG8G31bmimc
   --mock-scale:1;
 }
 html[data-theme="dark"]{
-  color-scheme:dark;
+  color-scheme:only dark;
   --page-bg:#0F1A2B;
   --page-ink:#C9C9C9;
   --page-muted:#999999;
@@ -581,7 +583,10 @@ pre code{background:none;color:inherit;border:0;padding:0}
   var p=/[?&]mode=(dark|light)\b/.exec(window.location.search||'');
   var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
   var root=document.documentElement;
-  root.setAttribute('data-theme',p?p[1]:(mq&&mq.matches?'dark':'light'));
+  var mode=p?p[1]:(mq&&mq.matches?'dark':'light');
+  root.setAttribute('data-theme',mode);
+  var scheme=document.querySelector('meta[name="color-scheme"]');
+  if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');
   root.setAttribute('data-font','sans-serif');
   var s=window.location.search||'';
   var bm=/[?&]bold=(\d+)\b/.exec(s);
@@ -925,6 +930,8 @@ pre code{background:none;color:inherit;border:0;padding:0}
     const size=parseSize(state.size)||16;
 
     const root=document.documentElement;
+    const scheme=document.querySelector('meta[name="color-scheme"]');
+    if(scheme)scheme.setAttribute('content',mode==='dark'?'only dark':'only light');
     root.setAttribute('data-theme',mode);
     root.setAttribute('data-font',font);
     root.setAttribute('data-dark',dark);
