@@ -1,192 +1,129 @@
 # Audit record: foton-md-html-converter 1.10.0
 
-The one living audit document for this audit (audit-process-manual.md step 0).
-Findings from steps 1 and 2 land here, dispositions from step 3, fix commits
-from step 4 ticked per batch. Immutable once closed at step 5.
+The one living audit document for this audit (audit-process-manual.md step 0). Findings from steps 1 and 2 land here, dispositions from step 3, fix commits from step 4 ticked per batch. Immutable once closed at step 5.
 
 ## Scope header
 
-- Component boundary: the converter binary and everything that ships and runs
-  with it - src/ (Rust crate foton-md-html-converter, version 1.10.0),
-  src/assets/fonts/ embedded in the page, installer/ (Inno Setup script and
-  build-installers.ps1, including generated setup files), the built release
-  binaries (five targets), the GitHub release assets for v1.10.0, and the
-  tracked docs/ site (index, about, demo, screenshots) plus installer/about.html.
-- Out of scope: fonts/ (root Geist source archives, font sheets and notes;
-  user directive 2026-12-16), kanban/ (user directive 2026-12-16),
-  my-machine-private.md (ignored machine facts), the user's installed app and
-  local x64 copies (never touched, binding rule), .git/ internals.
-- Passes: one pass over the whole component (step 1 fits one session);
-  steps 0, 2, 3, 4 and 5 run once over the whole scope. Four lenses per pass:
-  security, compliance, performance, quality (manual, Scope and passes).
-- Freeze: between the start of step 1 and plan acceptance the tree is frozen;
-  only reproduction tooling may be added, outside audit/.
-- Baseline: main at a882c1c, annotated tag v1.10.0 on the same commit, even
-  with origin/main; version 1.10.0 in src/Cargo.toml and src/build.rs
-  (1.10.0.0); Cargo.lock committed. Next release after this audit bumps the
-  version again and gives the macOS CI job its chance (user direction
-  2026-12-16); v1.10.0 shipped six assets with no macOS binary.
+- Component boundary: the converter binary and everything that ships and runs with it - src/ (Rust crate foton-md-html-converter, version 1.10.0), src/assets/fonts/ embedded in the page, installer/ (Inno Setup script and build-installers.ps1, including generated setup files), the built release binaries (five targets), the GitHub release assets for v1.10.0, and the tracked docs/ site (index, about, demo, screenshots) plus installer/about.html.
+- Out of scope: fonts/ (root Geist source archives, font sheets and notes; user directive 2026-12-16), kanban/ (user directive 2026-12-16), my-machine-private.md (ignored machine facts), the user's installed app and local x64 copies (never touched, binding rule), .git/ internals.
+- Passes: one pass over the whole component (step 1 fits one session); steps 0, 2, 3, 4 and 5 run once over the whole scope. Four lenses per pass: security, compliance, performance, quality (manual, Scope and passes).
+- Freeze: between the start of step 1 and plan acceptance the tree is frozen; only reproduction tooling may be added, outside audit/.
+- Baseline: main at a882c1c, annotated tag v1.10.0 on the same commit, even with origin/main; version 1.10.0 in src/Cargo.toml and src/build.rs (1.10.0.0); Cargo.lock committed. Next release after this audit bumps the version again and gives the macOS CI job its chance (user direction 2026-12-16); v1.10.0 shipped six assets with no macOS binary.
 - Pace: zippy (user direction 2026-12-16). Reduced lists, no gold-plating.
 
 ## Step 0 pre-prep checks (2026-12-16)
 
 ### Git and workspace
 
-- HEAD a882c1c == origin/main == tag v1.10.0 target (verified with
-  git fetch origin --tags, rev-list 0/0, ls-remote). Nothing uncommitted on
-  tracked files; only untracked audit/ (the process manual and this record).
-- Ignored items only: kanban/, my-machine-private.md, releases/. No
-  src/target (absent since the 2026-12-16 cleanout), no scratch folders.
-- Object store pruned: git count-objects -v shows 0 loose objects, 1 pack
-  (19,363 KiB), garbage 0; git fsck --unreachable prints nothing. No prune
-  action needed.
-- Everything committed and pushed: yes for tracked files. This record and
-  the manual stay untracked until the user asks for a commit.
+- HEAD a882c1c == origin/main == tag v1.10.0 target (verified with git fetch origin --tags, rev-list 0/0, ls-remote). Nothing uncommitted on tracked files; only untracked audit/ (the process manual and this record).
+- Ignored items only: kanban/, my-machine-private.md, releases/. No src/target (absent since the 2026-12-16 cleanout), no scratch folders.
+- Object store pruned: git count-objects -v shows 0 loose objects, 1 pack (19,363 KiB), garbage 0; git fsck --unreachable prints nothing. No prune action needed.
+- Everything committed and pushed: yes for tracked files. This record and the manual stay untracked until the user asks for a commit.
 
 ### Shipped artifacts (prep inventory; step 1 runs the format checks)
 
-- releases/ holds the six published v1.10.0 assets; every local SHA-256
-  matches the GitHub release digest (gh release view v1.10.0 --json assets):
-  foton-md-html-converter-x64.exe ca17e7a4...880, arm64.exe fe54657f...ec0,
-  windows-x86_64-setup.exe 2ac3ef56...327, windows-aarch64-setup.exe
-  e41298a1...59d, linux-x64 2504b157...9ed1, linux-arm64 10df26cc...6976.
-  Sizes on disk equal the published asset sizes. No macOS asset in v1.10.0.
-- GitHub Pages (main /docs) byte-identical to local for index.html,
-  about.html, demo.html, readme-hero.png, readme-menu-dark.png,
-  readme-sliders.png, readme-bar-dark.png, demo-print.png (SHA-256 compared
-  2026-12-16).
+- releases/ holds the six published v1.10.0 assets; every local SHA-256 matches the GitHub release digest (gh release view v1.10.0 --json assets): foton-md-html-converter-x64.exe ca17e7a4...880, arm64.exe fe54657f...ec0, windows-x86_64-setup.exe 2ac3ef56...327, windows-aarch64-setup.exe e41298a1...59d, linux-x64 2504b157...9ed1, linux-arm64 10df26cc...6976. Sizes on disk equal the published asset sizes. No macOS asset in v1.10.0.
+- GitHub Pages (main /docs) byte-identical to local for index.html, about.html, demo.html, readme-hero.png, readme-menu-dark.png, readme-sliders.png, readme-bar-dark.png, demo-print.png (SHA-256 compared 2026-12-16).
 
 ### Documents matched to code
 
-- README.md: themes (10, order, harbor/vercel defaults), toolbar claims
-  (780px wrap, bold 200-700 step 10, size 12.25-20 step 0.25, query params,
-  via marker, nothing stored), CLI table (--target/--kicker/PATH, exit 0/1,
-  folder scan one level), markdown table, install table (five binaries,
-  per-user setup facts), file table, check commands. Cross-checked against
-  src/main.rs, src/io/files.rs, src/js/theme_engine.rs (THEMES at lines
-  114-129), src/css/toolbar.rs (24px bar, 21px buttons, 74px fold min, 23px
-  flyout top, 366px panel, 62px mobile flyouts, max-width 780px),
-  src/css/content.rs (620px breakpoint). No discrepancy found in step 0.
-- CHANGELOG.md: 1.10.0 section matches the code above; older entries are
-  history and are not current-behavior claims. No stale version claim:
-  versions present are the changelog headings 1.10.0 down to 1.4.0 only.
-- docs/foton-md-html-converter-user-manual.md: foldout order, ranges, print
-  behavior, per-view state, shared names. Matches code as checked for
-  README.md. No discrepancy found in step 0.
-- docs/demo.html: unmodified converter output, 229,120 bytes, 1,251 lines,
-  SHA-256 9EE335953F34EBF4741F7C697097FE449461DC47318D23308676A3BC5F8C6F0C.
-  21 docs PNGs on disk (11 readme-*, 10 demo-*); dimensions match the
-  handoff/stated crops (readme 1200x820, demo 1200x1080, bars 1600x48,
-  menu-dark 880x500, sliders 920x280). All 11 readme images referenced by
-  docs/about.html (sibling paths) and installer/about.html (docs/ paths)
-  exist; the two about pages differ only in the intended wording
-  (repository-root vs install-folder line, checked by diff).
-- src/assets/fonts/: Geist[wght].woff2 69,764 bytes, GeistMono[wght].woff2
-  71,196 bytes, OFL.txt 4,384 bytes - sizes as stated in the handoff.
-- Test count: 86 #[test] attributes across src/ (grep count per file sums
-  to 86), matching the handoff; tracked docs state no test count.
+- README.md: themes (10, order, harbor/vercel defaults), toolbar claims (780px wrap, bold 200-700 step 10, size 12.25-20 step 0.25, query params, via marker, nothing stored), CLI table (--target/--kicker/PATH, exit 0/1, folder scan one level), markdown table, install table (five binaries, per-user setup facts), file table, check commands. Cross-checked against src/main.rs, src/io/files.rs, src/js/theme_engine.rs (THEMES at lines 114-129), src/css/toolbar.rs (24px bar, 21px buttons, 74px fold min, 23px flyout top, 366px panel, 62px mobile flyouts, max-width 780px), src/css/content.rs (620px breakpoint). No discrepancy found in step 0.
+- CHANGELOG.md: 1.10.0 section matches the code above; older entries are history and are not current-behavior claims. No stale version claim: versions present are the changelog headings 1.10.0 down to 1.4.0 only.
+- docs/foton-md-html-converter-user-manual.md: foldout order, ranges, print behavior, per-view state, shared names. Matches code as checked for README.md. No discrepancy found in step 0.
+- docs/demo.html: unmodified converter output, 229,120 bytes, 1,251 lines, SHA-256 9EE335953F34EBF4741F7C697097FE449461DC47318D23308676A3BC5F8C6F0C. 21 docs PNGs on disk (11 readme-*, 10 demo-*); dimensions match the handoff/stated crops (readme 1200x820, demo 1200x1080, bars 1600x48, menu-dark 880x500, sliders 920x280). All 11 readme images referenced by docs/about.html (sibling paths) and installer/about.html (docs/ paths) exist; the two about pages differ only in the intended wording (repository-root vs install-folder line, checked by diff).
+- src/assets/fonts/: Geist[wght].woff2 69,764 bytes, GeistMono[wght].woff2 71,196 bytes, OFL.txt 4,384 bytes - sizes as stated in the handoff.
+- Test count: 86 #[test] attributes across src/ (grep count per file sums to 86), matching the handoff; tracked docs state no test count.
 - fonts/ and kanban/: excluded by user directive; not matched, not checked.
 
-- docs/html-style-css-specsheet.md: appendices A-E are source-verbatim
-  (exact-text extraction of each Rust raw-string const vs the doc fence;
-  appendix E tail vs THEME_BASE and head vs the generated @font-face template
-  in theme.rs, declared base64 elision excluded). Theme table (10 themes x 6
-  values) matches THEMES in theme_engine.rs:114-129. Sections 1-3, 5-7 match
-  (defaults, tokens, pick-ink 0.179, brightness/saturation formulas, print
-  layout-only, fonts/OS stacks, content rules). Five prose discrepancies,
-  each verified against source in step 0:
-  1. specsheet:110 says "five generated light rows"; generation skips print
-     (menubar.rs:185), so four generated light rows. The specsheet itself
-     says "remaining four" at line 96.
-  2. specsheet:93 back-button enable condition omits the third fallback:
-     when the Navigation API canGoBack boolean is absent, enabled =
-     history.length > 1 regardless of protocol/via (init.rs:29-31).
-  3. specsheet:102 claims shared hover/focus/active/disabled states for
-     .tb-btn; toolbar CSS defines :disabled (toolbar.rs:17) and
-     :focus-visible (toolbar.rs:95) but no .tb-btn:hover or :active rule.
-  4. specsheet:102 calls the fold caret "3x4px"; source borders are 3px
-     transparent left/right plus 4px top (toolbar.rs:23-26), a 6x4px
-     bounding triangle.
-  5. specsheet:122-123 quote the bold/size readouts without class="v";
-     source markup carries class="v" (html/toolbar.rs:76,85; appendix A
-     has it, the prose snippets omit it).
-  Section 8 converter claims: CLI, exit behavior and folder scan verified
-  against main.rs and io/files.rs; heading slug, section numbering, callout
-  and lede verified against parser/markdown.rs (heading_anchor line 60,
-  split_title 234, extract_lede 264). simpleflow interoperability claims
-  (specsheet:3,33-37) are not verifiable in this repo - that table lives in
-  the other project by design.
+- docs/html-style-css-specsheet.md: appendices A-E are source-verbatim (exact-text extraction of each Rust raw-string const vs the doc fence; appendix E tail vs THEME_BASE and head vs the generated @font-face template in theme.rs, declared base64 elision excluded). Theme table (10 themes x 6 values) matches THEMES in theme_engine.rs:114-129. Sections 1-3, 5-7 match (defaults, tokens, pick-ink 0.179, brightness/saturation formulas, print layout-only, fonts/OS stacks, content rules). Five prose discrepancies, each verified against source in step 0:
+  1. specsheet:110 says "five generated light rows"; generation skips print (menubar.rs:185), so four generated light rows. The specsheet itself says "remaining four" at line 96.
+  2. specsheet:93 back-button enable condition omits the third fallback: when the Navigation API canGoBack boolean is absent, enabled = history.length > 1 regardless of protocol/via (init.rs:29-31).
+  3. specsheet:102 claims shared hover/focus/active/disabled states for .tb-btn; toolbar CSS defines :disabled (toolbar.rs:17) and :focus-visible (toolbar.rs:95) but no .tb-btn:hover or :active rule.
+  4. specsheet:102 calls the fold caret "3x4px"; source borders are 3px transparent left/right plus 4px top (toolbar.rs:23-26), a 6x4px bounding triangle.
+  5. specsheet:122-123 quote the bold/size readouts without class="v"; source markup carries class="v" (html/toolbar.rs:76,85; appendix A has it, the prose snippets omit it). Section 8 converter claims: CLI, exit behavior and folder scan verified against main.rs and io/files.rs; heading slug, section numbering, callout and lede verified against parser/markdown.rs (heading_anchor line 60, split_title 234, extract_lede 264). simpleflow interoperability claims (specsheet:3,33-37) are not verifiable in this repo - that table lives in the other project by design.
 
-- docs/md-to-styled-html-converter-expanded-manual.md. Verified against
-  code in step 0 (main.rs, lib.rs, io/, parser/markdown.rs, css/theme.rs,
-  build.rs, build.yml, gh run 49844154385):
-  6. :61 drag-drop bad item "skipped silently" contradicts its own :38 and
-     the code: err! prints on Linux/macOS (lib.rs:17-22); silent on Windows.
-  7. :79 front matter "(skipped silently)" - a lede: line is extracted
-     (markdown.rs:264-280), passed (convert.rs:36) and rendered (builder).
-  8. :105 title rule oversimplified: only a `# ` line that is the first
-     non-empty block after front matter becomes title/h1 (markdown.rs:
-     248-259). Otherwise the file stem is the tab title - except six
-     hard-coded file names whose tab title is overridden by title_for()
-     (convert.rs:5-15,24-34). That override is undocumented in README.md:137
-     and the user manual too.
-  9. :112 print "strips the page margins" - @page{margin:12mm} remains
-     (theme.rs:69); only .wrap padding resets. Same phrasing at README.md:61
-     and user-manual:103.
-  10. :130 and :155 place TITLE_MAP in src/io/files.rs - no such symbol
-      exists; files.rs holds only collect_source_files (files.rs:6-23). The
-      map is title_for() in src/io/convert.rs:5-15.
-  11. :174 "All five target builds build clean in CI" is false for the
-      v1.10.0 run 49844154385: macos-arm64 and windows-installers cancelled
-      (gh run view), four of five targets built.
-  12. Unverifiable from this repo: Python v7 equivalence (:135,:175), the
-      windres-vs-SDK-rc distinction (:183; build.rs is one winresource path,
-      build.rs:3-25) and the simpleflow nine-name match (:116; names do
-      match theme_engine.rs:116-127 internally).
-- docs/performance-benchmark-report.md: historical, reads as current.
-  Dated 2026-09-04 (:3); old binary 87a89c0 is version 1.3.1 (git show),
-  63 commits behind HEAD. Its "~21 KB" page shell (:17) predates the
-  embedded Geist fonts (demo.html is now 229,120 bytes including both
-  WOFF2). :25 medium total "4.90 MB" contradicts :26: 51.2 KB x 100 and
-  512 KB x 10 are the same byte total, stated as 4.88 MB at :26.
-  Methodology, corpus and raw timings (:5-9,:28,:32,:37) are not in this
-  repo (SPEEDTEST-METHODOLOGY lives outside it), and :4 names a Windows GNU
-  build while CI ships MSVC only (build.yml:57,63).
-- installer/build-installers.ps1 and .iss: :3 comment demands Inno Setup
-  6.3+ for arm64 but any Inno Setup 6 ISCC.exe is accepted (:33-42); CI
-  installs unpinned innosetup via choco and only prints the version
-  (build.yml:155-158). :26 default DistDir releases\v$Version does not
-  match the flat releases/ folder on disk, so a bare run throws at :30;
-  CI passes -DistDir releases (build.yml:162).
-- .github/workflows: build.yml matches the handoff binding rules (check
-  job, five-target matrix, smoke per target, 7-day retention, installers
-  job needs build). Unverifiable/hygiene: cache-cleanup.yml:22-24 states an
-  account-wide 500 MB quota as fact (external policy, not in repo);
-  floating runner labels (windows-latest, macos-latest, ubuntu-latest)
-  assume the arch mapping without assertion.
+- docs/md-to-styled-html-converter-expanded-manual.md. Verified against code in step 0 (main.rs, lib.rs, io/, parser/markdown.rs, css/theme.rs, build.rs, build.yml, gh run 49844154385):
+  6. :61 drag-drop bad item "skipped silently" contradicts its own :38 and the code: err! prints on Linux/macOS (lib.rs:17-22); silent on Windows.
+  7. :79 front matter "(skipped silently)" - a lede: line is extracted (markdown.rs:264-280), passed (convert.rs:36) and rendered (builder).
+  8. :105 title rule oversimplified: only a `# ` line that is the first non-empty block after front matter becomes title/h1 (markdown.rs: 248-259). Otherwise the file stem is the tab title - except six hard-coded file names whose tab title is overridden by title_for() (convert.rs:5-15,24-34). That override is undocumented in README.md:137 and the user manual too.
+  9. :112 print "strips the page margins" - @page{margin:12mm} remains (theme.rs:69); only .wrap padding resets. Same phrasing at README.md:61 and user-manual:103.
+  10. :130 and :155 place TITLE_MAP in src/io/files.rs - no such symbol exists; files.rs holds only collect_source_files (files.rs:6-23). The map is title_for() in src/io/convert.rs:5-15.
+  11. :174 "All five target builds build clean in CI" is false for the v1.10.0 run 49844154385: macos-arm64 and windows-installers cancelled (gh run view), four of five targets built.
+  12. Unverifiable from this repo: Python v7 equivalence (:135,:175), the windres-vs-SDK-rc distinction (:183; build.rs is one winresource path, build.rs:3-25) and the simpleflow nine-name match (:116; names do match theme_engine.rs:116-127 internally).
+- docs/performance-benchmark-report.md: historical, reads as current. Dated 2026-09-04 (:3); old binary 87a89c0 is version 1.3.1 (git show), 63 commits behind HEAD. Its "~21 KB" page shell (:17) predates the embedded Geist fonts (demo.html is now 229,120 bytes including both WOFF2). :25 medium total "4.90 MB" contradicts :26: 51.2 KB x 100 and 512 KB x 10 are the same byte total, stated as 4.88 MB at :26. Methodology, corpus and raw timings (:5-9,:28,:32,:37) are not in this repo (SPEEDTEST-METHODOLOGY lives outside it), and :4 names a Windows GNU build while CI ships MSVC only (build.yml:57,63).
+- installer/build-installers.ps1 and .iss: :3 comment demands Inno Setup 6.3+ for arm64 but any Inno Setup 6 ISCC.exe is accepted (:33-42); CI installs unpinned innosetup via choco and only prints the version (build.yml:155-158). :26 default DistDir releases\v$Version does not match the flat releases/ folder on disk, so a bare run throws at :30; CI passes -DistDir releases (build.yml:162).
+- .github/workflows: build.yml matches the handoff binding rules (check job, five-target matrix, smoke per target, 7-day retention, installers job needs build). Unverifiable/hygiene: cache-cleanup.yml:22-24 states an account-wide 500 MB quota as fact (external policy, not in repo); floating runner labels (windows-latest, macos-latest, ubuntu-latest) assume the arch mapping without assertion.
 
-Step 0 complete 2026-12-16. Workspace clean, git pruned and pushed, this
-record open. Step 1 (code-first pass) has not started; the tree freezes when
-it does. Severity sections below stay empty until steps 1-2 record findings;
-the numbered step 0 discrepancies above are the prep list for triage.
+Step 0 complete 2026-12-16. Workspace clean, git pruned and pushed, this record open. Step 1 (code-first pass) has not started; the tree freezes when it does. Severity sections below stay empty until steps 1-2 record findings; the numbered step 0 discrepancies above are the prep list for triage.
 
-Doc fixes applied 2026-12-16, same day: items 1-5 and the section 5 tail
-(specsheet); 6, 7, 10, 11 (expanded manual) plus the item 8 title rule and
-item 9 print phrasing in README.md, the user manual and CHANGELOG.md;
-performance report historical banner and the :25 total; installer comment
-and default DistDir (flat releases/); cache-cleanup quota comment. Left for
-steps 1-3: the title_for() hard-coding itself (item 8 code side), the
-unverifiable Python v7 / windres / simpleflow claims (items 12, specsheet
-interop), perf methodology records, and floating runner labels.
+Doc fixes applied 2026-12-16, same day: items 1-5 and the section 5 tail (specsheet); 6, 7, 10, 11 (expanded manual) plus the item 8 title rule and item 9 print phrasing in README.md, the user manual and CHANGELOG.md; performance report historical banner and the :25 total; installer comment and default DistDir (flat releases/); cache-cleanup quota comment. Left for steps 1-3: the title_for() hard-coding itself (item 8 code side), the unverifiable Python v7 / windres / simpleflow claims (items 12, specsheet interop), perf methodology records, and floating runner labels.
+
+## Step 2 cross-check (2026-12-16)
+
+Documents read in full and compared against code and artifacts: README.md, CHANGELOG.md 1.10.0 section, docs/foton-md-html-converter-user-manual.md, docs/md-to-styled-html-converter-expanded-manual.md, docs/html-style-css-specsheet.md sections 1-8 (appendices re-verified below), docs/performance-benchmark-report.md, claim greps over docs/index.html and docs/about.html, and the project handoff. Step 0 items 1-12 were already fixed in the documents (commit b37c5d4); the Step 0 fixes were spot-verified where the prose now states the corrected behavior (specsheet:93,102,110, 122-123; expanded manual title/front-matter/CI lines; README:61 print text).
+
+Documented commands run in scratch (reproduction tooling under _scratch/, deleted after the pass):
+
+- Linux x64 artifact CLI matrix: directory scan converted a.md, b.TXT, c.MD one level deep only (sub/inner.md and bad.rs untouched), default cwd conversion, --kicker renders, positional mixed inputs continue past failures with exit 1, --target plus positional exits 1, unknown flag exits 2, and a directory containing an invalid-UTF-8 file converted the preceding file, exited 1, and never reached the following file. Both Linux ELFs have no PT_INTERP (readelf), so the static-musl claims hold.
+- Windows x64 artifact via Start-Process -Wait -PassThru: --target plus positional exits 1 with 0 bytes stdout/stderr; --bogus exits 2 with 195 bytes of clap stderr.
+- installer/build-installers.ps1 bare run with defaults (Inno Setup 6.7.3): both setups built into scratch, the script input/setup version checks passed at 1.10.0.0, and the compressed file list matches the .iss [Files] section. The setup executables themselves were not run: the binding rule never touches the user's install.
+- Documented cargo checks from src in a WSL scratch copy (/tmp/step2src): cargo fmt --check exit 0, cargo clippy --all-targets -- -D warnings clean, cargo test 86 passed, and cargo build --release --target x86_64-pc-windows-gnu succeeded at 2,306,560 bytes (the handoff Usage figure) using the system MinGW windres.
+- docs/html-style-css-specsheet.md Appendices A-D are byte-identical to the current src consts; Appendix E is verbatim modulo the declared base64 elision. docs/demo.html shell head and tail are byte-identical to a fresh 1.10.0 converter output; title Field Notes, 229,120 bytes, max line 635, SHA-256 matches the handoff. Local references resolve in docs/index.html (2), docs/about.html (11), and installer/about.html (11, staged layout).
+
+Contradicting findings are appended in the severity sections below, tagged [step2]. Where a document states the intended behavior that Step 1 code findings violate, the Step 1 finding governs and Step 2 records only the cross-reference (see the step2 Note at the end).
 
 ## Findings
 
 ### Critical
 
+- None.
+
 ### High
+
+- [ ] accepted -> P-01 [parser/security] Code-fence language string is spliced into generated HTML unescaped. src/parser/markdown.rs:316 takes the text after the opening fence verbatim and flush_code_block (markdown.rs:218-225) puts it inside class="language-<lang>". Probe with the v1.10.0 linux-x64 artifact: a fence line of ```x"><script>alert(1)</script> produced <pre><code class="language-x"><script>alert(1)</script>"> in the output. Who controls the input: the .md author. Precondition: the victim converts an untrusted .md and opens the generated .html; the script runs on open with no click, and the same string can break out of the class attribute to add event handlers.
+  Store-script execution in the generated page is the effect. Disposition: [ ] accepted -> P-01.
 
 ### Medium
 
+- [x] recorded risk -> RR-01 [cli/quality] Windows builds swallow all converter output, including errors. src/lib.rs:8-23 defines out!/err! guarded by cfg!(not(windows)), and the release binary is a GUI-subsystem PE (Note 1). Probe with the v1.10.0 x64 artifact via Start-Process -Wait -PassThru: --target nope.md exited 1 with 0 bytes on stdout and stderr; a good conversion exited 0 also 0/0 (--help is unaffected, clap writes directly, 673 bytes). Effect: drag-and-drop or Explorer failures (bad path, unreadable directory, first-file error in a batch) are invisible; only the exit code or a missing .html file tells. Precondition: any Windows .exe run. Disposition: [x] recorded risk -> RR-01.
+- [ ] accepted -> P-02 [parser/quality] CRLF files lose front matter, title slot, and lede. Opening front-matter detection compares the first split('\n') line to exactly "---" with no trim: split_title src/parser/markdown.rs:238, extract_lede :267, body skip :294 (the closing check at :296 trims, the opening does not). Probe with the linux-x64 artifact: a CRLF front-matter file produced <title>crlf</title> (file stem), no lede element, the "lede: Hi there" line as body text, and a body <h1>; the LF control on the Windows artifact produced <title>My Title</title>. Effect: every CRLF .md (the Windows-editor default) silently gets the stem title and leaked front matter.
+  Reachable on the normal path. Disposition: [ ] accepted -> P-02.
+- [ ] accepted -> P-01 [parser/security] Inline link URLs pass through with no scheme filter. src/parser/inline.rs:31 emits href="$2" after escaping (quotes cannot break the attribute; inline.rs:200-208). Probe output contained href="javascript:alert(1" (truncated at the first ")") and href="data:text/html,...". Who controls the input: the .md author. Precondition: victim opens the generated .html and clicks the link; javascript:, data:, vbscript:, and file: schemes all pass. Effect is click-triggered script/navigation in the page context. Disposition: [ ] accepted -> P-01.
+- [ ] accepted -> P-03 [js/security] Theme-name validation accepts Object.prototype keys and then throws, killing the toolbar. Validation is truthiness on plain objects: src/js/link_state.rs:12-13, src/js/theme_engine.rs:139-140, src/js/menubar.rs:14-15. Node probe against the built JS strings: readParams on ?mode=dark&dark=constructor returned dark="constructor"; apply({mode:'dark',dark:'constructor'}) threw "hexToRgb: expected a hex color string starting with #" (toString and __proto__ identical, harbor OK).
+  The inherited member makes the theme lookup return a function, theme.bg is undefined, and the throw inside the init onChange callback aborts MenuBar.init before the back-button wiring in src/js/init.rs:17-39 runs. Who controls the input: the link author. Precondition: victim opens a shared .html link carrying a crafted dark/light name. Content stays readable; all JS chrome dies. Disposition: [ ] accepted -> P-03.
+- [ ] accepted -> P-08 [step2][docs/compliance] README.md:77 names the x64 setup foton-md-html-converter-windows-x64-setup.exe. The actual published asset, the .iss OutputBaseFilename (installer/foton-md-html-converter.iss:53, Arch x86_64), and the scratch bare build all produce foton-md-html-converter-windows-x86_64-setup.exe. Effect: anyone following the README to fetch or script the x64 setup by that name fails to find it. The aarch64 name on the same line is correct. Disposition: [ ] accepted -> P-08.
+- [x] recorded risk -> RR-06 [step2][docs/compliance] The macOS binary is documented as downloadable (README.md:13,75,85-88,194-195; docs/index.html:766 "Download the five binaries and the two Windows setup installers"), but the published v1.10.0 release has six assets and no macOS binary (scope baseline; releases/ holds four binaries plus two setups). Precondition: a macOS user downloading the current release. The CI pipeline does define the target (.github/workflows/build.yml:67-71) and the next release is directed to retry it, so the claim is true of the pipeline and false of the current published assets. Disposition: [x] recorded risk -> RR-06.
+
 ### Low
 
+- [ ] accepted -> P-04 [build/quality] Version is duplicated, not single-sourced: src/Cargo.toml:3 (1.10.0) and src/build.rs:16-17 (hardcoded "1.10.0.0"). Today both agree and the artifacts carry 1.10.0.0 (Note 1). The mismatch is caught loudly by CI (.github/workflows/ build.yml:121-130) and installer/build-installers.ps1:61-69, but a plain local cargo build with only Cargo.toml bumped would ship stale version metadata silently. Disposition: [ ] accepted -> P-04.
+- [ ] accepted -> P-05 [css/quality] Dead styles and one empty element. (a) src/css/theme.rs:66 uses var(--line), which is defined nowhere (the token is --page-line, theme.rs:11); inert because the parser emits no <hr> (src/parser/markdown.rs:341-345 ignores hr lines; grep <hr in src = 0). (b) src/css/content.rs:8 styles .lede small; the builder never emits <small> (src/html/builder.rs:79-83; grep = 0). (c) src/css/toolbar.rs:21 styles .tb-btn.on; the elements JS toggles .on on are .toggle buttons (src/html/toolbar.rs:8,21), never .tb-btn. (d) builder.rs:76-78 renders <p class="kicker"></p> for an empty --kicker "" while an empty lede is omitted (:79-83).
+  No visible effect today; hygiene only. Disposition: [ ] accepted -> P-05.
+- [x] recorded risk -> RR-02 [tests/quality] JS, CSS, and toolbar-HTML behavior has no execution tests. Of 86 #[test] attributes (grep count), parser (44), builder (10), and io/files (2) execute Rust functions and the filesystem; js/* (15), css/* (10), and html/toolbar.rs (5) only assert that constant strings contain substrings (e.g. src/js/theme_engine.rs: 199-243, src/js/menubar.rs:281-398). CI runs cargo test only (.github/workflows/build.yml:34); no JS runtime executes syncLinks, init, or apply. This class of defect (the prototype-key Medium above) is invisible to the suite. Disposition: [x] recorded risk -> RR-02.
+- [ ] accepted -> P-06 [cli/quality] Directory mode aborts on the first bad file while positional mode continues. src/main.rs:49-54 exits 1 mid-list on the first conversion error (later files never convert, earlier outputs remain); convert_paths tallies and continues (main.rs:75-82,105-108). Bounded partial-batch behavior, redoable per file; on Windows the abort message is also swallowed (Medium 1). Disposition: [ ] accepted -> P-06.
+- [x] rejected -> R-01 [io/quality] Conversion overwrites a same-stem .html silently and non-atomically. src/io/convert.rs:46-48 writes md_file.with_extension("html") with fs::write and no warning or temp file. Precondition: an existing hand-edited <stem>.html sits beside the .md. Effect: that file is truncated and replaced; a crash mid-write leaves a partial page. Disposition: [x] rejected -> R-01.
+- [x] recorded risk -> RR-03 [parser/performance] No input size discipline and two superlinear spots. src/io/convert.rs:18 reads the whole file; split_title returns a second full copy (src/parser/markdown.rs:258,261); md_to_html builds a line vector plus a String sized to the input (:290-291); build_page then copies ~230KB of shell per file (src/html/builder.rs:93-108, intended per its :7-10 comment). unique_anchor (markdown.rs:72-83) retries format!+hash per duplicate heading, so N identical headings cost O(N^2) attempts. Precondition: a very large or crafted .md the user converts.
+  Effect: peak memory several times the input and duplicate-heading quadratic time; a 5,000-deep nested list probe (12.5MB) converted fine, so recursion depth was not reproduced as a crash and is not claimed. Disposition: [x] recorded risk -> RR-03.
+- [x] rejected -> R-02 [parser/quality] Reference links and images are not rendered by the inline path. LINK_RE (src/parser/inline.rs:9) and decorate (:30-32) handle only [text](url); the slug side plain_text/link_span (inline.rs:54-66) does handle image and reference forms. Probe output: ![alt](img.png) rendered as !<a href="img.png">alt</a> and [ref][1] stayed literal. Bounded wrong output for those constructs, and slugs assume forms the renderer never emits. Disposition: [x] rejected -> R-02.
+- [x] recorded risk -> RR-04 [io/quality] Six hard-coded file names override the tab title. title_for (src/io/convert.rs:5-15) maps 01-containers.md through 06-client-utilities.md to fixed titles, applied at :24-34 whenever the file has no leading "# " title. Any user file with one of those names silently gets the foreign tab title instead of its stem. The code side of Step 0 item 8. Disposition: [x] recorded risk -> RR-04.
+- [x] rejected -> R-03 [js/quality] Brightness and saturation do not survive navigation. copy() captures them (src/js/menubar.rs:132-133) but pickQuery omits them (src/js/link_state.rs:20-24), readParams drops the keys (:11-17), and MenuBar.init resets both sliders to '0' (menubar.rs:80-81). Clicking a .html link carries mode/theme/bold/size but resets brightness/saturation, unlike the other state. Disposition: [x] rejected -> R-03.
+- [ ] accepted -> P-07 [installer/quality] Uninstall leaves the empty marker key. AddToUserPath writes PathAdded under HKCU\Software\ foton-md-html-converter (installer/foton-md-html-converter.iss:84,212); RemoveFromUserPath deletes only the value (:235,241). No delete of the key itself exists anywhere in the script. Registry hygiene only. Disposition: [ ] accepted -> P-07.
+- [x] recorded risk -> RR-05 [workflows/quality] Workflow supply-chain and logging hygiene. dtolnay/rust-toolchain@master is a floating branch (build.yml:28,79); actions are major-tagged, not SHA-pinned (:27,78,132,144,146,166). The Inno Setup version is printed, not asserted (:152-158), against build-installers.ps1:3-4 admitting the arm64 identifier needs a recent 6.x; failure would be loud at compile time. windows-latest (:55,142) and macos-latest (:67) arch mapping is assumed; the per-target smoke run catches a mismatch loudly. cache-cleanup.yml:50-51 masks delete failures with || true and then echoes "deleted" unconditionally. Precondition: upstream tag, runner-fleet, or quota change.
+  Effect is drift or false log lines, not silent artifact corruption today. Disposition: [x] recorded risk -> RR-05.
+- [ ] accepted -> P-08 [step2][docs] The exit-code contract is misstated as binary 0/1: README.md:139, docs/md-to-styled-html-converter-expanded-manual.md:38, docs/foton-md-html-converter-user-manual.md:31-34. Scratch runs show clap argument errors exit 2 on both artifacts (linux --bogus exit 2; windows --bogus exit 2 with 195 bytes of clap stderr). Nonzero still signals failure, but a script testing for exactly 1 breaks. Disposition: [ ] accepted -> P-08.
+- [ ] accepted -> P-05 [step2][docs] "Kicker omitted when empty" is false: README.md:120, expanded manual :33 and :45. Probe: --kicker "" produced exactly one <p class="kicker"></p> in the output (empty element, no text), matching the Step 1 Low item on src/html/builder.rs:76-78. Disposition: [ ] accepted -> P-05.
+- [ ] accepted -> P-08 [step2][docs] README.md:7 says printing "resets the page margins". The code keeps @page{margin:12mm} (src/css/theme.rs:69) and resets only the .wrap padding, which README.md:61 itself states correctly. Same file, two wordings; the line 7 short version is the wrong one. Disposition: [ ] accepted -> P-08.
+- [ ] accepted -> P-08 [step2][docs] Table header wording is imprecise at the edge: README.md:150 "the first row is the header", expanded manual :75, specsheet:227. When the first row is a separator row the code skips it and promotes the next row to header (src/parser/markdown.rs:401-405; test at :571-578). Normal tables are unaffected. Disposition: [ ] accepted -> P-08.
+
 ### Note
+
+- [x] recorded -> RR-07 [artifact] Built-binary check from releases/ (SHA-256 measured; matches the Step 0 record digests). foton-md-html-converter-x64.exe ca17e7a4f2c777ba4e8469ad28afa6843ebd945f0afffc3dcca7d6cce26ab880, 2,523,136 bytes, PE32+ machine 0x8664, subsystem 2 (GUI). foton-md-html-converter-arm64.exe fe54657fa74937f86a2f7ad8772f39bd29c888971a491faa4caf6e8b0b1ec0ec, 2,174,976 bytes, PE32+ machine 0xAA64, subsystem 2. foton-md-html-converter-windows-x86_64-setup.exe 2ac3ef56f4425755348f09ad7bd0898436ce7916a70a8aa9d896f14319391327, 3,433,694 bytes, PE32 machine 0x014C, subsystem 2.
+  foton-md-html-converter-windows-aarch64-setup.exe e41298a14a50c694782b07f01b061816afd045bbc7a2bbfdbb02a88c1c7a459d, 3,347,355 bytes, PE32 machine 0x014C, subsystem 2. foton-md-html-converter-linux-x64 2504b157843c0bb5a65427674a18f388615a2738117ea3db4d1349ed1fa65fd9, 2,597,944 bytes, ELF64 little-endian ET_DYN machine 62. foton-md-html-converter-linux-arm64 10df26cc1e9238d8d3d6e4ba789ca12a70d13b69792bd76744e99e1484df6976, 2,167,320 bytes, ELF64 little-endian ET_EXEC machine 183. No macOS asset exists. GUI subsystem matches src/main.rs:1 release windows_subsystem; all four .exe files carry FileVersion and ProductVersion 1.10.0.0.
+  Runs: Windows --help exit 0 (673 bytes stdout), LF conversion exit 0, bad path exit 1 silent (Medium 1); Linux --help usage name follows argv0, so no hard-coded-arch label was observed in help output. Disposition: [x] recorded -> RR-07.
+- [x] recorded -> RR-08 [layer] Writer/consumer map for the shipped component. Page shell: PAGE_HEAD_REST/PAGE_TAIL built once per process (src/html/builder.rs:24,50), consumed per file by build_page (:93). Fonts: include_bytes (src/css/theme.rs:3-4) -> base64 THEME_CSS (:123) -> PAGE_HEAD_REST. CI artifacts: upload (build.yml:132,166) -> download (:146) -> installer/build-installers.ps1 -> Inno setups from installer/foton-md-html-converter.iss, whose [Files] list (:66-71) installs the exe, LICENSE, README, installer/about.html, and docs/readme-*.png (the 11 images about.html references; about.html has 0 script src, 0 fetch, 0 localStorage).
+  PATH marker: writer iss:212, consumer iss:223-244 (key leftover is the Low above). cache-cleanup consumes the build artifacts; its quota rationale (cache-cleanup.yml:22-24) is an external account fact not verifiable in this repo. No other wrapper, script, or generated file in the component lacks a named writer and consumer. Disposition: [x] recorded -> RR-08.
+- [x] recorded -> RR-09 [verified-clean] Surfaces checked and found sound, so they are not re-raised: no unsafe, Tcp, Udp, Command::new, or reqwest anywhere in src/ (0 grep hits each); raw HTML in markdown is escaped before decoration (src/parser/inline.rs:36); title, kicker, lede, and the heading-anchor attribute are escaped (src/html/builder.rs:75-87, src/parser/markdown.rs:351) and a quote-bearing link URL cannot break out of href= (inline.rs:200-208); the only URL strings in src/ are the FONT_NOTICE comment (builder.rs:22) and example.com test fixtures; heading anchors are deduplicated against the title h1 (src/io/convert.rs:38-41 with markdown.rs:72-83).
+  Disposition: [x] recorded -> RR-09.
+- [x] recorded risk -> RR-10 [step2] Unverifiable from this repo, carried to triage as recorded claims: Python v7 equivalence (expanded manual :135,175; the original script is not in this repo); the MSVC resource-compiler leg of the windres claim (:183) - the GNU leg is proven by the scratch WSL build above, no MSVC host exists here; the simpleflow side of theme-name interoperability (README.md:31-36, specsheet:33-37, expanded:116, user manual:94-101 - the converter side resolves all nine names); the macOS ad-hoc signature (README.md:75,85-88; no macOS artifact in v1.10.0 and no signing step in build.yml); measured browser sizes not re-run in this pass (specsheet:119 panel 90px, :149 bar
+  56px); performance report corpus, binaries, and methodology records absent from this repo (docs/performance-benchmark-report.md:10-13,23-32; its historical banner at :3-5 is present and accurate). Disposition: [x] recorded risk -> RR-10.
+- [x] recorded -> RR-11 [step2] Cross-references where documents state intended behavior that a Step 1 finding violates; the Step 1 finding governs, no duplicates opened: CRLF front matter, title, and lede (Step 1 parser Medium) vs README.md:137,154, expanded:105-106, specsheet:227; prototype theme names "ignored/fall back" (Step 1 js Medium) vs specsheet:76,139, README.md:57, expanded:115; Windows silent errors (Step 1 cli Medium) vs expanded:54-55 "clear error" for a bad --target; test-suite coverage wording (Step 1 tests Low) vs README.md:184 "covers ... the back button"; lede-small token rows (Step 1 dead-CSS Low) vs specsheet:51,129,194. Disposition: [x] recorded -> RR-11.
