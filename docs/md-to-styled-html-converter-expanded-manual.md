@@ -107,7 +107,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 - **Nested lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup.
 - **Self-contained** -- each HTML file includes all CSS and JS inline; no external dependencies.
 - **Ten themes** -- five dark and five light, picked by name from the single `theme` menu, which has a divider between the dark and light groups; print friendly is the light theme `print`. Harbor carries the moon icon and vercel the sun icon; picking a name applies it and switches to that mode.
-- **Compact toolbar** -- 24px fixed bar with go back at the left, then mode switch, font switch, theme foldout, standalone brightness slider and adjust foldout (sat, bold, size). There are no divider bars. It wraps to two rows below 780px, where the foldouts open below the bar.
+- **Compact toolbar** -- 24px fixed bar with go back at the left, then mode switch, font switch, theme foldout, standalone brightness slider and adjust foldout (sat, bold, size). There are no divider bars. It wraps to two rows at 780px and below, where the foldouts open below the bar.
 - **ThemeEngine** -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step). It also writes the typography variables: boldness (200 to 700, step 10; body and heading weight, with h3, strong and th 200 heavier capped at 900) and size (12.25 to 20, step 0.25; content type scaled by size/16, toolbar fixed).
 - **Print behavior** -- print friendly is a normal light theme, not a special state. `@media print` applies to every theme: it hides the toolbar, strips the page margins and keeps content breaks; colors and typography print as selected.
 - **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif; lede, emphasis and callouts are serif italic. Geist and Geist Mono are embedded; the serif switch uses OS serif stacks.
@@ -116,7 +116,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 - **Shared theme names** -- the nine names (five dark and four light) match the simpleflow diagram skill for links between the tools; the converter adds a tenth light theme, `print`, locally. A link carries the mode and both names, and each page resolves them through its own table; the six values and the two toolbars stay separate, and one index can list diagram pages and converted markdown pages together.
 - **Page independence** -- each page is self-contained, so files converted at different times can share a folder; a page converted before the theme query existed ignores it and needs one reconversion.
 - **Geist and Geist Mono** -- Geist normal for UI text and Geist Mono normal for code, embedded as base64 WOFF2 data URIs with no network requests and a concise SIL Open Font License 1.1 notice; serif accents use the OS serif italic, and `em` inside a table stays UI sans oblique.
-- **Responsive** -- the toolbar wraps below 780px; content adapts below 620px.
+- **Responsive** -- the toolbar wraps at 780px and below; content adapts at 620px and below.
 
 
 ## 7. Script structure
@@ -125,8 +125,8 @@ v7 is organized into four modules:
 
 | Module | Contents |
 |---|---|
-| Module 1 | Toolbar/styling CSS -- literal from `menubar.css` + `theme.css` |
-| Module 2 | ThemeEngine + MenuBar JS -- literal from `theme-engine.js` + `menubar.js` |
+| Module 1 | Toolbar/styling CSS -- `TOOLBAR_CSS`, `THEME_CSS` and `CONTENT_CSS` in `src/css/` |
+| Module 2 | ThemeEngine, MenuBar, LinkState, OS-detect, theme-boot and init JS in `src/js/` |
 | Module 3 | Converter logic -- `md_to_html`, `TITLE_MAP`, `convert_file`, `main` |
 | Module 4 | `build_page` -- toolbar markup, OS detection, init script |
 
@@ -182,7 +182,7 @@ The Windows `.exe` includes a VERSIONINFO resource that populates the Details ta
 
 The resource is embedded at build time by `src/build.rs` using the `winresource` crate. On the Windows GNU target, `winresource` calls `x86_64-w64-mingw32-windres` from the MinGW toolchain in WSL; on the MSVC targets it uses the Windows SDK resource compiler, including the ARM64 build. The Linux and macOS builds skip this step, and the product and original filename follow the target architecture.
 
-To update metadata: edit the `set()` calls in `src/build.rs`, rebuild from the `src` directory with `cargo build --release --target x86_64-pc-windows-gnu` inside WSL, and copy the exe from `src/target/x86_64-pc-windows-gnu/release/` into `releases/`.
+To update metadata: edit the `set()` calls in `src/build.rs`, rebuild from the `src` directory with `cargo build --release --target x86_64-pc-windows-gnu` inside WSL, and check the result with `(Get-Item <exe>).VersionInfo`.
 
 ### Linux musl build
 

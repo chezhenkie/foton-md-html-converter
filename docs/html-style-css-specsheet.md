@@ -1,7 +1,7 @@
 # HTML Style CSS Specsheet
 
 Ten themes (nine shared names plus print), one compact toolbar, embedded Geist and Geist Mono with OS serif stacks, a font switch, brightness and adjust controls.
-Toolbar: back at the far left, the other controls right-aligned, fixed 24px, wrapping below 780px.
+Toolbar: back at the far left, the other controls right-aligned, fixed 24px, wrapping at 780px and below.
 
 ---
 
@@ -93,7 +93,7 @@ Fixed, 24px high, 28px inset, fill `var(--page-bg)`, no bottom divider, 7px gap,
 | Back | Button, thin left arrow plus `go back` label | Follows `window.history.back()`. Enabled when the Navigation API reports a same-origin entry behind, or on a local file reached through a generated link (`via=1`) with `history.length > 1`. Grey at opacity .4 otherwise. |
 | Mode | 44x20px switch | Light or dark. Moon left, sun right, 16px thumb travels 17px. `aria-checked` true in light. |
 | Font | 44x20px switch | Serif or sans. ON is sans; `aria-checked` true in sans. I/line SVG icons. |
-| Theme foldout | Button `theme` plus one menu | Opens the combined theme menu: `print friendly`, a separator, the five dark names with a moon icon on harbor, a separator, the five light names with a sun icon on vercel. |
+| Theme foldout | Button `theme` plus one menu | Opens the combined theme menu: `print friendly`, a separator, the five dark names with a moon icon on harbor, a separator, the remaining four light names with a sun icon on vercel. |
 | Brightness | Range input, 48px track | -3..+3, step 1, 16px thumb, readout. Standalone in the bar. |
 | Adjust foldout | Button `adjust` plus one panel | Saturation (sat), boldness (bold) and size sliders. |
 
@@ -142,11 +142,11 @@ Nothing is stored. `ThemeEngine.THEMES` validates mode, dark and light; `ThemeEn
 A change that stays within the default typography still writes the entry once the URL carries `bold` or `size`.
 Bold and size changes do not set the manual flag and do not stop OS mode following; a mode or theme pick does, and a valid query on load suppresses OS following when it names a mode or theme.
 
-The boot script sets `data-theme`, `data-font` and the three typography tokens before paint. Font, brightness and saturation reset on load. Below 780px the bar wraps to two rows and the foldouts open below it.
+The boot script sets `data-theme`, `data-font` and the three typography tokens before paint. Font, brightness and saturation reset on load. At 780px and below the bar wraps to two rows and the foldouts open below it.
 
 ### Mobile
 
-Below 780px: bar height auto with a 44px minimum, 3px/10px padding, 4px gap, wraps; `.tb-btn span` labels are hidden (fold button text stays); back margin-right 0; `.brk` is block with flex-basis 100% and height 0, pushing the brightness slider and adjust button to the second row. Measured bar height is 56px at 375px and 320px wide. Both `#theme-menu` and `#adjust-panel` are `position: fixed; top: 62px; right: 10px; left: auto`; the menu gets `min-width: 0`; the panel gets `width: min(366px, calc(100vw - 20px))`.
+At 780px and below: bar height auto with a 44px minimum, 3px/10px padding, 4px gap, wraps; `.tb-btn span` labels are hidden (fold button text stays); back margin-right 0; `.brk` is block with flex-basis 100% and height 0, pushing the brightness slider and adjust button to the second row. Measured bar height is 56px at 375px and 320px wide. Both `#theme-menu` and `#adjust-panel` are `position: fixed; top: 62px; right: 10px; left: auto`; the menu gets `min-width: 0`; the panel gets `width: min(366px, calc(100vw - 20px))`.
 
 ---
 

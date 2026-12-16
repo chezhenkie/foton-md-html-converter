@@ -39,7 +39,7 @@ One index can list diagram pages and converted markdown pages together.
 
 The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page.
 The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code stays monospace and tables stay UI sans.
-The theme foldout lists `print friendly` at the top, then the five dark names with a moon icon on harbor and a divider, then the five light names with a sun icon on vercel.
+The theme foldout lists `print friendly` at the top, then the five dark names with a moon icon on harbor and a divider, then the remaining four light names with a sun icon on vercel.
 Each mode keeps its own pick. Brightness stands alone on its slider; the adjust foldout carries saturation, boldness (200 to 700, step 10) and size (12.25 to 20, step 0.25).
 At 780 px or narrower the bar wraps to two rows with labels hidden, and the foldouts open below it.
 
