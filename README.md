@@ -56,6 +56,30 @@ Brightness at +2 and the adjust foldout:
 
 Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode, both theme names, boldness and size plus a `via` marker; font, brightness and saturation reset on load. Changing boldness or size also rewrites the current entry, without stopping the page from following the OS mode. A URL query `?mode=dark&dark=harbor&light=orng&bold=600&size=18` opens a page in that state; invalid values are ignored. A page opened without a query follows the OS mode.
 
+### Bookmark the current look
+
+Set the mode, theme names, boldness and size how you want them, then bookmark the page or copy the address bar URL.
+The toolbar writes those picks into the URL as they change, so opening the bookmark restores that look instead of the default.
+Nothing is stored anywhere else; the URL is the memory.
+If you change the look again later, update the bookmark or it keeps opening the saved look.
+
+Carried in the URL:
+
+- `mode` - light or dark.
+- `dark` and `light` - the theme name picked for each mode.
+- `bold` - text weight, 200 to 700.
+- `size` - base text size, 12.25 to 20.
+
+Not carried (reset on every load):
+
+- The font switch - serif or sans always starts at sans.
+- Brightness - always starts at 0.
+- Saturation - always starts at 0.
+
+To go back to the default, cut the query part of the URL: in the address bar, delete everything from the `?` to the end and press Enter.
+The page then opens with no saved settings, follows the OS light or dark mode, and uses harbor in dark mode, vercel in light mode, sans text, boldness 400 and size 16.
+The `via=1` marker on links from another page is not a setting; it only marks the visit for the back button.
+
 ### Print
 
 `print friendly` is the print theme: a normal light theme with white paper, black ink and grey rules, selected like any other theme name. Printing any theme hides the toolbar, resets the wrap padding inside a 12mm page margin and keeps colors and typography as selected.
