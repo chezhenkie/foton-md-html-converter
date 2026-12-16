@@ -5,11 +5,13 @@ pub const INIT_JS: &str = r#"(function(){
     mode:params.mode||undefined,
     dark:params.dark||undefined,
     light:params.light||undefined,
+    bold:params.bold===null?undefined:params.bold,
+    size:params.size===null?undefined:params.size,
     manual:manual,
     onChange:function(state){
       ThemeEngine.apply(state);
       LinkState.syncLinks(state);
-      if(MenuBar.isManual())LinkState.syncUrl(state);
+      if(MenuBar.isManual()||state.bold!==400||state.size!==16||/[?&](bold|size)=/.test(window.location.search))LinkState.syncUrl(state);
     }
   });
   var backBtn=document.getElementById('back');
@@ -37,3 +39,21 @@ pub const INIT_JS: &str = r#"(function(){
   }
   LinkState.syncLinks(MenuBar.getValues());
 })();"#;
+
+#[cfg(test)]
+mod tests {
+    use super::INIT_JS;
+
+    #[test]
+    fn init_passes_query_typography_and_syncs_url_for_typography_changes() {
+        assert!(INIT_JS.contains("var manual=!!(params.mode||params.dark||params.light);"));
+        assert!(INIT_JS.contains("bold:params.bold===null?undefined:params.bold,"));
+        assert!(INIT_JS.contains("size:params.size===null?undefined:params.size,"));
+        assert!(INIT_JS.contains("if(MenuBar.isManual()||state.bold!==400||state.size!==16||/[?&](bold|size)=/.test(window.location.search))LinkState.syncUrl(state);"));
+        assert!(INIT_JS.contains("LinkState.syncLinks(MenuBar.getValues());"));
+        assert!(
+            INIT_JS
+                .contains("backBtn.addEventListener('click',function(){window.history.back();});")
+        );
+    }
+}

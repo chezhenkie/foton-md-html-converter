@@ -4,54 +4,63 @@
 
 # foton markdown converter
 
-`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` turns any page into a white sheet with black text and rules, and the printout leaves the toolbar out.
+`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, embedded Geist and Geist Mono fonts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` is a normal light theme with white paper and black ink; printing any theme leaves the toolbar out and resets the page margins.
 
 - Input: dropped files and folders, one `--target` path, or the current folder.
 - Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
-- Page: nine themes, light and dark modes, print colors, a serif/sans switch, a back button, brightness and saturation.
+- Page: ten themes (nine shared names plus print), light and dark modes, a serif/sans switch, a back button, brightness, saturation, boldness and size.
 - Markdown: headings, emphasis, inline code, links, tables, lists, callouts and fenced blocks.
 - Platforms: Windows x86_64 and ARM64, Linux x86_64 and ARM64, macOS Apple Silicon. The Windows builds are silent GUI programs.
 
 ## Themes
 
-Nine themes ship. Five are dark and four are light; dark opens on harbor and light on vercel. The page follows the OS `prefers-color-scheme` until the reader picks a mode or theme.
+Ten themes ship. Five are dark and five are light; dark opens on harbor and light on vercel. The page follows the OS `prefers-color-scheme` until the reader picks a mode or theme or opens a theme query.
 
 - Dark: harbor, github, solarized, oledblack, ayu.
-- Light: vercel, tokyonight, cursor, orng.
+- Light: vercel, tokyonight, cursor, orng, print (the `print friendly` white sheet).
 
 The same Field Notes page in four states:
 
 <img src="docs/readme-vercel.png" width="400" alt="Field Notes in the vercel light theme"> <img src="docs/readme-github.png" width="400" alt="Field Notes in the github dark theme"><br>
 <img src="docs/readme-ayu.png" width="400" alt="Field Notes in the ayu dark theme"> <img src="docs/readme-print.png" width="400" alt="Field Notes in the print friendly palette">
 
-`docs/demo.html` is the page in these images. Open it in a browser to try the toolbar and the theme menus. The GitHub Pages index at [chezhenkie.github.io/foton-md-html-converter](https://chezhenkie.github.io/foton-md-html-converter/) lists the sample pages and project docs.
+`docs/demo.html` is the page in these images. Open it in a browser to try the toolbar and the theme foldout. The GitHub Pages index at [chezhenkie.github.io/foton-md-html-converter](https://chezhenkie.github.io/foton-md-html-converter/) lists the sample pages and project docs.
 
 ## Shared theme names
 
-The [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) is a separate program with the same nine theme names. The names are shared for interoperability: a link carries the mode and both names, and each page resolves them through its own table, so a theme picked in one tool opens in the other. The six values behind a name are tuned and applied for the page itself, and the two toolbars differ: the converter has a serif switch and sets running text, while a diagram page has no font control and carries cards and captions. The two tables stay apart; they are never copied into each other or aligned value by value. One index can list diagram pages and converted markdown pages together.
+The [simpleflow diagram skill](https://github.com/chezhenkie/simpleflow-diagram-skill) is a separate program with the same nine theme names.
+The names are shared for interoperability: a link carries the mode and both names, and each page resolves them through its own table, so a theme picked in one tool opens in the other.
+The six values behind a name are tuned and applied for the page itself, and the two toolbars differ: the converter has a serif switch and sets running text, while a diagram page has no font control and carries cards and captions.
+The converter adds a tenth light theme, `print` (the `print friendly` row), which stays local to the converter.
+The two tables stay apart; they are never copied into each other or aligned value by value.
+One index can list diagram pages and converted markdown pages together.
 
 ## Toolbar
 
-The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page. `print friendly` switches the page to the print palette. The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code stays monospace and tables stay UI sans. The two theme menus list five dark and four light names, and each mode keeps its own pick. Brightness and saturation have seven steps each and shift the current palette only. At 780 px or narrower the bar wraps to two rows.
+The bar is fixed to the top of every page. `go back` sits at the left, follows browser history and greys out when the tab has no earlier page.
+The mode switch picks light or dark. The font switch sets serif or sans for body text and headings; code stays monospace and tables stay UI sans.
+The theme foldout lists `print friendly` at the top, then the five dark names with a moon icon on harbor and a divider, then the five light names with a sun icon on vercel.
+Each mode keeps its own pick. Brightness stands alone on its slider; the adjust foldout carries saturation, boldness (200 to 700, step 10) and size (12.25 to 20, step 0.25).
+At 780 px or narrower the bar wraps to two rows with labels hidden, and the foldouts open below it.
 
 <img src="docs/readme-bar-light.png" width="800" alt="Toolbar in light mode">
 <img src="docs/readme-bar-dark.png" width="800" alt="Toolbar in dark mode">
 
-The dark theme menu marks the current name on the accent fill and tints the row under the pointer:
+The theme foldout marks the current name on the accent fill and tints the row under the pointer:
 
-<img src="docs/readme-menu-dark.png" width="600" alt="Dark theme menu open on harbor, with github under the pointer">
+<img src="docs/readme-menu-dark.png" width="600" alt="Theme foldout open on harbor, with github under the pointer">
 
-Brightness at +2 and saturation at -1:
+Brightness at +2 and the adjust foldout:
 
-<img src="docs/readme-sliders.png" width="360" alt="Brightness at 2 and saturation at -1">
+<img src="docs/readme-sliders.png" width="360" alt="Brightness at 2 and the adjust foldout">
 
-Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode and both theme names plus a `via` marker; font, sliders and print reset on load. A page opened without a query follows the OS mode. A URL query `?mode=dark&dark=harbor&light=orng` opens a page in that state.
+Nothing is stored. A mode or theme pick rewrites the current history entry, so Back and a reload keep the choice. Every local `.html` link carries the mode, both theme names, boldness and size plus a `via` marker; font, brightness and saturation reset on load. Changing boldness or size also rewrites the current entry, without stopping the page from following the OS mode. A URL query `?mode=dark&dark=harbor&light=orng&bold=600&size=18` opens a page in that state; invalid values are ignored. A page opened without a query follows the OS mode.
 
 ### Print
 
-`print friendly` replaces the current theme with a fixed print palette: white paper, black text and rules. The control stays on screen; a real print uses the same palette and leaves the toolbar out.
+`print friendly` is the print theme: a normal light theme with white paper, black ink and grey rules, selected like any other theme name. Printing any theme hides the toolbar, strips the page margins and keeps colors and typography as selected.
 
-<img src="docs/readme-bar-print.png" width="800" alt="Toolbar with print friendly switched on">
+<img src="docs/readme-bar-print.png" width="800" alt="Toolbar with the print theme selected">
 
 ## Install
 
@@ -155,9 +164,11 @@ The Windows builds open no console and print nothing. The Linux and macOS builds
 | `src/css/`, `src/js/` | Embedded page styles and scripts |
 | `src/io/` | Folder scan and per-file conversion |
 | `src/build.rs` | Windows version resource and icon |
+| `src/assets/fonts/` | Embedded Geist and Geist Mono WOFF2 files and OFL.txt |
+| `fonts/` | Geist source archives, license copies, font sheets and notes |
 | `installer/` | Inno Setup script and the per-user setup builder |
-| `docs/` | Specsheet, manuals, benchmark and demo |
-| `.github/workflows/build.yml` | Format, lint, test and both builds |
+| `docs/` | Specsheet, manuals, demo, index, about and screenshots |
+| `.github/workflows/build.yml` | Format, lint, test, five builds and both installers |
 
 ## Check
 
@@ -170,7 +181,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-The suite has 55 tests covering the parser, escaping, page assembly, toolbar controls, the back button, the theme query and folder scan. CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
+The suite covers the parser, escaping, page assembly, toolbar controls, the back button, the theme and typography query, embedded fonts and folder scan. CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
 
 ## Limits
 
@@ -179,11 +190,11 @@ The suite has 55 tests covering the parser, escaping, page assembly, toolbar con
 - A paragraph is one source line. Hard-wrapped text becomes a series of paragraphs.
 - Images, reference links, footnotes and underscore emphasis are outside the parser.
 - Fenced blocks render as escaped code; there is no diagram rendering.
-- Settings are per view and reset on reload, except the mode and both theme names: a user change keeps them in the current history entry, and a query carries them to linked pages. Font, sliders and print reset. The page stores nothing.
+- Settings are per view: font, brightness and saturation reset on reload, while mode, both theme names, boldness and size travel in the address and local links; invalid query values are ignored. The page stores nothing.
 - Prebuilt files cover Windows x86_64 and ARM64, Linux x86_64 and ARM64, and macOS Apple Silicon. There is no macOS Intel or 32-bit build.
 - The macOS binary is ad-hoc signed and not notarized, so Gatekeeper asks for approval on first launch.
 - A Windows shell does not wait for a GUI program. Scripts start the exe with `Start-Process -Wait` or `start /wait` before reading the exit code.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Generated pages embed Geist and Geist Mono (Copyright 2026 The Geist Project Authors, SIL Open Font License 1.1) and carry a concise notice; the license texts ship in `fonts/geist/OFL.txt` and `fonts/geist-mono/OFL.txt`.

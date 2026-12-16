@@ -4,9 +4,10 @@ use crate::js;
 use crate::parser::inline::{escape_html, inline};
 use std::sync::LazyLock;
 
-// Page shell: the constant ~21KB of CSS/JS is assembled ONCE per process here.
-// build_page only splices title, header, and body into the prebuilt chunks,
-// so per-file cost is a single sized allocation plus push_str copies.
+// Page shell: the constant ~230KB of CSS/JS (mostly the two embedded WOFF2
+// data URIs) is assembled ONCE per process here. build_page only splices
+// title, header, and body into the prebuilt chunks, so per-file cost is a
+// single sized allocation plus push_str copies.
 const PAGE_PRE: &str = r#"<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,10 +19,12 @@ const PAGE_MID: &str = r#"  </header>
   <main>
 "#;
 
+const FONT_NOTICE: &str = "<!-- Geist and Geist Mono fonts: Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font), SIL Open Font License 1.1 (https://openfontlicense.org). -->\n";
+
 static PAGE_HEAD_REST: LazyLock<String> = LazyLock::new(|| {
     format!(
         r#"</title>
-<style>
+{notice}<style>
 {}
 {}
 {}
@@ -35,11 +38,12 @@ static PAGE_HEAD_REST: LazyLock<String> = LazyLock::new(|| {
   <header>
     "#,
         css::TOOLBAR_CSS,
-        css::THEME_CSS,
+        css::THEME_CSS.as_str(),
         css::CONTENT_CSS,
         js::OS_DETECT_JS,
         js::THEME_BOOT_JS,
-        TOOLBAR_HTML
+        TOOLBAR_HTML,
+        notice = FONT_NOTICE
     )
 });
 
@@ -144,17 +148,57 @@ mod tests {
         assert!(page.contains("function readParams"));
         assert!(page.contains("function syncLinks"));
         assert!(page.contains("path+pickQuery(state)+'&via=1'+hash"));
+        assert!(page.contains("'&bold='+state.bold+'&size='+state.size"));
         assert!(js::MENUBAR_JS.contains("if(opts.manual)manual=true"));
     }
 
     #[test]
-    fn tail_order_carries_query_before_menubar() {
+    fn page_carries_embedded_geist_fonts_and_concise_ofl_notice() {
+        let page = build_page("T", None, "", "", None);
+        assert!(page.contains(FONT_NOTICE));
+        assert!(page.contains("SIL Open Font License 1.1"));
+        assert!(page.contains(
+            "@font-face{\n  font-family:\"Geist\";\n  src:url(\"data:font/woff2;base64,"
+        ));
+        assert!(page.contains(
+            "@font-face{\n  font-family:\"Geist Mono\";\n  src:url(\"data:font/woff2;base64,"
+        ));
+        assert_eq!(page.matches("data:font/woff2;base64,").count(), 2);
+        assert!(!page.contains("fonts.googleapis.com"));
+        assert!(page.contains("--font-ui:\"Geist\",ui-sans-serif,system-ui,sans-serif;"));
+        assert!(page.contains("border-top:3px solid var(--accent)"));
+        assert!(page.contains("height:21px;padding:0 8px;"));
+        assert!(page.contains("id=\"theme-menu\""));
+        assert!(page.contains("id=\"adjust-panel\""));
+        assert!(page.contains("id=\"print\" type=\"button\" role=\"menuitemradio\" aria-checked=\"false\" data-mode=\"light\" data-name=\"print\""));
+    }
+
+    #[test]
+    fn page_has_no_data_print_or_forcing_print_palette() {
+        let page = build_page("T", None, "", "", None);
+        assert!(!page.contains("data-print"));
+        assert!(!page.contains("--print-bg"));
+        assert!(!page.contains("print-color-adjust"));
+        assert!(page.contains("@media print{\n  @page{margin:12mm}\n  #tb{display:none}\n  .wrap{max-width:none!important;padding:0!important}"));
+        assert!(page.contains("break-inside:avoid"));
+    }
+
+    #[test]
+    fn page_has_no_line_over_seven_hundred_columns() {
+        let page = build_page("T", None, "", "", None);
+        assert!(page.lines().all(|line| line.chars().count() < 700));
+    }
+
+    #[test]
+    fn tail_order_carries_query_before_menubar_and_init_last() {
         let page = build_page("T", None, "", "", None);
         let engine = page.find("const ThemeEngine=(function()").unwrap();
         let link = page.find("const LinkState=(function()").unwrap();
         let menu = page.find("const MenuBar=(function()").unwrap();
         let init = page.find("var params=LinkState.readParams()").unwrap();
         assert!(engine < link && link < menu && menu < init);
+        assert_eq!(page.matches("<script>const MenuBar=").count(), 1);
+        assert!(!page.contains("var weight=document.getElementById('mock-weight')"));
     }
 
     #[test]

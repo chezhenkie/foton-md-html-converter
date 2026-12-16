@@ -2,6 +2,37 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.10.0]
+
+### Added
+
+- Embedded Geist and Geist Mono normal WOFF2 fonts inside every page, with
+  a concise SIL Open Font License 1.1 notice; OS serif stacks still set the
+  serif switch and italic accents.
+- One theme foldout carrying `print friendly`, the five dark names and the
+  five light names, with a moon icon on harbor and a sun icon on vercel.
+- An adjust foldout with saturation, boldness (200 to 700) and size (12.25 to
+  20) sliders; boldness sets body and heading weight while h3, strong and th
+  stay 200 heavier, and size scales content type without touching the toolbar.
+- Boldness and size travel in the URL query (`bold`, `size`) and in local
+  `.html` links, so bookmarks and reloads keep them; invalid values are
+  ignored.
+- `print` joins the light themes as a normal tenth theme, selected by the
+  `print friendly` row and carried in the query like any other theme name.
+
+### Changed
+
+- Toolbar: no divider bars; buttons are 21px high at 11px/600, fold buttons
+  are 74px minimum, menus and panels open 23px below the top edge, and all
+  range thumbs are 16px. Brightness stands alone in the bar.
+- Below 780px the bar wraps to two rows with labels hidden, and the theme
+  menu and adjust panel open fixed 62px from the top inside the viewport.
+- Header top accent rule is 3px.
+- The old print state is gone: no `data-print` attribute, no print tokens or
+  preview branch in the theme engine, and no forced print palette. Printing
+  any theme hides the toolbar, strips the page margins and keeps colors and
+  typography as selected.
+
 ## [1.9.3]
 
 ### Fixed

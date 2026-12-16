@@ -11,13 +11,16 @@ pub const LINK_STATE_JS: &str = r#"const LinkState=(function(){
     var mode=(out.mode==='dark'||out.mode==='light')?out.mode:null;
     var dark=ThemeEngine.THEMES.dark[out.dark]?out.dark:null;
     var light=ThemeEngine.THEMES.light[out.light]?out.light:null;
-    if(!mode&&!dark&&!light)return null;
-    return{mode:mode,dark:dark,light:light};
+    var bold=ThemeEngine.parseWeight(out.bold);
+    var size=ThemeEngine.parseSize(out.size);
+    if(!mode&&!dark&&!light&&bold===null&&size===null)return null;
+    return{mode:mode,dark:dark,light:light,bold:bold,size:size};
   }
 
   function pickQuery(state){
     return '?mode='+(state.mode==='dark'?'dark':'light')+
-           '&dark='+state.dark+'&light='+state.light;
+           '&dark='+state.dark+'&light='+state.light+
+           '&bold='+state.bold+'&size='+state.size;
   }
 
   function syncLinks(state){
@@ -46,3 +49,47 @@ pub const LINK_STATE_JS: &str = r#"const LinkState=(function(){
 
   return{readParams:readParams,syncLinks:syncLinks,syncUrl:syncUrl};
 })();"#;
+
+#[cfg(test)]
+mod tests {
+    use super::LINK_STATE_JS;
+
+    #[test]
+    fn read_params_validates_theme_names_and_typography_values() {
+        assert!(
+            LINK_STATE_JS
+                .contains("var mode=(out.mode==='dark'||out.mode==='light')?out.mode:null;")
+        );
+        assert!(
+            LINK_STATE_JS.contains("var dark=ThemeEngine.THEMES.dark[out.dark]?out.dark:null;")
+        );
+        assert!(
+            LINK_STATE_JS.contains("var light=ThemeEngine.THEMES.light[out.light]?out.light:null;")
+        );
+        assert!(LINK_STATE_JS.contains("var bold=ThemeEngine.parseWeight(out.bold);"));
+        assert!(LINK_STATE_JS.contains("var size=ThemeEngine.parseSize(out.size);"));
+        assert!(
+            LINK_STATE_JS
+                .contains("if(!mode&&!dark&&!light&&bold===null&&size===null)return null;")
+        );
+        assert!(
+            LINK_STATE_JS.contains("return{mode:mode,dark:dark,light:light,bold:bold,size:size};")
+        );
+    }
+
+    #[test]
+    fn query_carries_bold_and_size_with_theme_names() {
+        assert!(LINK_STATE_JS.contains("'&dark='+state.dark+'&light='+state.light+"));
+        assert!(LINK_STATE_JS.contains("'&bold='+state.bold+'&size='+state.size;"));
+        assert!(
+            LINK_STATE_JS
+                .contains("var via=/[?&]via=1\\b/.test(window.location.search)?'&via=1':'';")
+        );
+        assert!(LINK_STATE_JS.contains(
+            "window.history.replaceState(null,'',pickQuery(state)+via+window.location.hash);"
+        ));
+        assert!(
+            !LINK_STATE_JS.contains("localStorage") && !LINK_STATE_JS.contains("sessionStorage")
+        );
+    }
+}
