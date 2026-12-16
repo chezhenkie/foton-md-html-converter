@@ -7,12 +7,12 @@
 
 A Rust CLI that reads Markdown (`.md`) or plain text (`.txt`) and writes a styled HTML page for each source. Each output page is fully self-contained (all CSS and JS inlined, no external dependencies) and embeds the **toolbar + theme engine** from `html-style-css-specsheet.md`:
 
-- **Nine themes** -- five dark (harbor, github, solarized, oledblack, ayu), four light (vercel, tokyonight, cursor, orng), picked from two menus
-- **Compact toolbar** -- back button at the left, then print toggle, mode toggle, font toggle, dark and light theme menus, brightness/saturation sliders
+- **Nine themes** -- five dark (harbor, github, solarized, oledblack, ayu), four light (vercel, tokyonight, cursor, orng), picked from one theme foldout with a divider between dark and light groups
+- **Compact toolbar** -- back button at the left, then mode toggle, font toggle, theme foldout (with print friendly at the top, moon icon on harbor and sun icon on vercel), standalone brightness slider and adjust foldout (sat, bold, size); no divider bars
 - **ThemeEngine** -- writes the six theme values as CSS tokens and adjusts them with the sliders
-- **OS-aware fonts** (including Linux) and **responsive layout**
+- **Geist and Geist Mono** embedded as WOFF2 data URIs and **responsive layout**
 
-Pages open in **the OS mode, sans-serif type and the default theme names** (harbor for dark, vercel for light); readers can adjust color, font, brightness, and saturation via the toolbar.
+Pages open in **the OS mode, sans-serif type and the default theme names** (harbor for dark, vercel for light); readers can adjust color, font, brightness, saturation, boldness and size via the toolbar.
 
 > **v7 is the only current converter.** v6 (old 3-toggle system) and earlier versions are obsolete.
 
@@ -106,16 +106,16 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 - **Heading anchors** -- every heading carries an `id` slug computed GitHub-style from its source text (lowercase, punctuation dropped so `5.1` becomes `51`, spaces become hyphens), excluding the injected section number; repeated headings get `-1`, `-2` suffixes and an explicit `id`/`name` attribute in the source heading wins. In-page `href="#..."` contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.
 - **Nested lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup.
 - **Self-contained** -- each HTML file includes all CSS and JS inline; no external dependencies.
-- **Nine themes** -- five dark and four light, picked by name from the `dark theme` and `light theme` menus. Picking a name applies it and switches to that mode.
-- **Compact toolbar** -- 24px fixed bar with a back button at the left, then print toggle, mode toggle, font toggle, two theme menus, brightness/saturation sliders. It wraps to two rows below 780px.
-- **ThemeEngine** -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step).
-- **Print state** -- forces a white page with black ink; a real print drops the toolbar.
-- **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif.
+- **Nine themes** -- five dark and four light, picked by name from the single `theme` menu, which has a divider between the dark and light groups. Harbor carries the moon icon and vercel the sun icon; picking a name applies it and switches to that mode.
+- **Compact toolbar** -- 24px fixed bar with go back at the left, then mode switch, font switch, theme foldout, standalone brightness slider and adjust foldout (sat, bold, size). There are no divider bars. It wraps to two rows below 780px, where the foldouts open below the bar.
+- **ThemeEngine** -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step). In the on-screen print preview brightness also shifts the greyscale print tokens.
+- **Print state** -- print friendly sits at the top of the theme menu and forces a white page with black ink; a real print drops the toolbar and flyouts and forces the unadjusted print palette with `!important`, so brightness does not print. Boldness, size and the font switch are typography and still apply when printed.
+- **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif; lede, emphasis and callouts are serif italic.
 - **System preference** -- detects `prefers-color-scheme` on load and applies matching mode.
 - **Theme query** -- `?mode=dark|light&dark=<name>&light=<name>` opens the page in that state and is carried into every local `.html` link; unknown names are ignored and a page without the query follows the system preference. The query carries names, not values, so each page uses its own palette and a project can retune it independently as long as the nine names stay.
 - **Shared theme names** -- the nine names match the simpleflow diagram skill for links between the tools. A link carries the mode and both names, and each page resolves them through its own table; the six values and the two toolbars stay separate, and one index can list diagram pages and converted markdown pages together.
 - **Page independence** -- each page is self-contained, so files converted at different times can share a folder; a page converted before the theme query existed ignores it and needs one reconversion.
-- **OS-aware fonts** -- Segoe UI on Windows, SF Pro on macOS/iOS, Roboto on Android, Ubuntu on Linux; no webfonts/CDN.
+- **Geist and Geist Mono** -- Geist normal for UI text and Geist Mono normal for code, embedded as base64 WOFF2 data URIs with no network requests; serif accents use the OS serif italic, and `em` inside a table stays UI sans oblique.
 - **Responsive** -- the toolbar wraps below 780px; content adapts below 620px.
 
 

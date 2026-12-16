@@ -71,14 +71,14 @@ Print palette, written once on `:root` and used by the toggle and the print styl
 - Sets `data-theme`, `data-font`, `data-print`, `data-dark` and `data-light` on `<html>`.
 - Adjusts the six theme values, then writes the tokens above as inline properties on `:root`.
 - `dark` and `light` are remembered separately; `mode` picks which one is applied.
-- In print state the tokens alias the print palette instead of a theme, and the sliders are not applied.
+- In print state the tokens are derived from the print palette instead of a theme; brightness is applied to the tokens for the on-screen preview and saturation has no visible effect on the greyscale palette. `@media print` forces the unadjusted print palette.
 - Unknown theme names fall back to `harbor` and `vercel`.
 
 **Brightness:** 8 percent per step, range -3..+3. `factor = 1 + step * 0.08; v = clamp(round(v * factor), 0, 255)`
 
 **Saturation:** 15 percent per step, range -3..+3, applied in HSL. `newS = clamp(s * (1 + step * 0.15), 0, 1)`
 
-Brightness runs before saturation. The sliders change the applied values only; the chosen names and the print palette are untouched, and a reload starts both at 0.
+Brightness runs before saturation. The sliders change the applied values only; the chosen names and the base print palette tokens are untouched, and a reload starts both at 0.
 
 ---
 
@@ -111,15 +111,28 @@ Below 780px the bar wraps to two rows: height auto with a 44px minimum, 3px/10px
 
 Nothing is stored. A user mode or theme change rewrites the current history entry, so browser Back and a reload keep the mode and both names. Without a query a fresh entry follows the OS mode and the default names. The query carries mode, dark and light; font, sliders and print are not in it. Every local `.html` link also carries `via=1`, a marker read only by the back button; pages written before the marker must be regenerated for the button to stay active in Firefox.
 
+### Mockup toolbar prototype
+
+`mdconverter-mockup.html` in the repository root (ignored) carries the prototype toolbar and typography controls; the converter source, `docs/demo.html` and the appendices below stay on the current release until ported.
+
+- Bar order: back, mode switch, font switch, theme foldout, standalone brightness slider, adjust foldout. No vertical divider bars.
+- Buttons: 21px high, 11px/600, padding 0 8px, fold buttons 74px minimum, text vertically centred. Menus and panels start 23px below the button box (0.5px below the 24px bar).
+- Theme foldout: rows 18px high at 11px, icons 13px in a left column. Row order: print friendly menuitemcheckbox with printer icon, divider, five dark names with a moon icon left of harbor, divider, four light names with a sun icon left of vercel. Picking a theme switches mode, closes the menu and returns focus; opening focuses the checked theme; arrows skip dividers and wrap; Escape and outside click close. Choosing a theme or the mode switch ends the print state.
+- Brightness: -3..+3, step 1, 48px track, 16px thumb, readout; standalone in the bar. It shifts the on-screen print palette too, but `@media print` forces the unadjusted palette with `!important`, so it never prints.
+- Adjust foldout: sat (-3..+3, step 1), bold (200-700, step 10), size (12.25-20, step 0.25). Labels sat/bold/size are 11px/700, icons 15px, readouts 10px, size shows two decimals without a unit. Panel: 366px wide, 8px horizontal padding, 10px row gap, 6px column gap, 16px thumb; below 780px fixed at 62px from the top, 10px from the right, width `min(366px, 100vw - 20px)`. Print, Escape and outside click behaviour matches the theme foldout; opening one foldout closes the other.
+- Typography: bold sets body and heading weight and keeps h3, strong and th 200 heavier capped at 900 (`--mock-weight`, `--mock-weight-strong`); size scales content type by size/16 (`--mock-scale`) and leaves the toolbar fixed. Both print as set.
+- Fonts: Geist normal for `--font-ui` and Geist Mono normal for `--font-mono`, embedded as base64 WOFF2 data URIs; no italic faces. Lede, `em` and callouts use `var(--font-serif)` italic; `em` inside a table stays UI sans and oblique.
+
 ---
 
 ## 5. Print
 
 The toggle and `@media print` share the print palette.
 
-- On screen with the toggle on: white page, black ink, `#333333` muted, `#9A9A9A` line, black accent. `data-theme` keeps its value; the mode switch stays where it was.
+- On screen with the toggle on: white page, black ink, `#333333` muted, `#9A9A9A` line, black accent. Brightness still shifts these greyscale values in the on-screen preview; saturation has no visible effect on the greyscale palette. `data-theme` keeps its value; the mode switch stays where it was.
 - Selecting a theme or the mode switch ends the print state.
-- Under `@media print` the toolbar is hidden, `.wrap` fills the page with no padding, and the tokens are forced with `!important`, which beats the inline theme properties.
+- Under `@media print` the toolbar and flyouts are hidden, `.wrap` fills the page with no padding, and the unadjusted print palette is forced with `!important`, which beats the inline theme properties. Brightness and saturation preview shifts therefore do not print.
+- Typography controls remain in print: boldness, size and the font switch are content styles, not palette tokens, and the print stylesheet does not reset them.
 - `break-inside: avoid` on the header, tables, pre blocks, callouts, kicker, lede and rules. Body uses `print-color-adjust: exact`.
 
 ---

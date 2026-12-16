@@ -52,22 +52,31 @@ With no arguments at all, the current folder is converted. Examples:
 Open the generated `.html` file in any browser. The document's first `#`
 heading becomes the page title and is removed from the body, so it appears
 once. The page has a fixed toolbar: `go back` at the far left, the other
-controls at the top right.
+controls at the top right, with no divider bars between controls.
 
 - **Back** - returns to the page you came from; grey when this tab has no
   earlier page.
-- **Print friendly button** - switches the page to a white print palette; the
-  toolbar stays on screen but is left out of a real print.
 - **Mode toggle** - switches the page between light and dark. On load the
   page follows your system preference, unless the address carries a theme
   query such as `?mode=dark&dark=harbor&light=orng`.
 - **Font toggle** - switches body and headings between serif and sans-serif.
-  Every theme starts sans; code stays monospace and tables stay sans-serif.
-- **Theme menus** - `dark theme` lists harbor, github, solarized, oledblack
-  and ayu; `light theme` lists vercel, tokyonight, cursor and orng. Dark opens
-  on harbor and light on vercel. Picking a name applies it and switches to that
-  mode.
-- **Brightness and saturation sliders** - each has seven steps, from -3 to +3.
+  Every theme starts sans; code stays monospace and tables stay sans-serif;
+  lede, emphasis and callouts are serif italic.
+- **Theme menu** - the `theme` foldout lists `print friendly` at the top with
+  its printer icon, then harbor (moon icon), github, solarized, oledblack,
+  ayu, a divider, then vercel (sun icon), tokyonight, cursor and orng. Dark
+  opens on harbor and light on vercel. Picking a name applies it and switches
+  to that mode.
+- **Print friendly** - switches the page to a white print palette; the
+  toolbar stays on screen but is left out of a real print. Selecting a theme
+  or the mode switch ends the print state.
+- **Brightness slider** - standalone in the bar, seven steps from -3 to +3.
+  It also shifts the on-screen print preview, but a real print uses the fixed
+  unadjusted palette.
+- **Adjust foldout** - groups saturation (`sat`, -3 to +3), boldness (`bold`,
+  200 to 700) and size (12.25 to 20 px, 0.25 px steps). Boldness and size
+  change content typography and still apply when printed; the font switch
+  prints as well.
 
 These choices are per page view and reset when you reload; the page stores
 nothing on your computer. A mode or theme pick rewrites the current history
