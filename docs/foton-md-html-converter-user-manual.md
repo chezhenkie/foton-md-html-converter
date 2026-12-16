@@ -31,7 +31,7 @@ and dropping fresh notes next to it.
 The Windows builds are windowless GUI programs: they open no console and print
 nothing in any mode. The Linux and macOS builds are normal terminal tools and
 print progress and error lines. All set an exit code scripts can read: 0 when
-everything converted, 1 when anything failed.
+everything converted, 1 when a conversion failed and 2 on an argument error.
 
     foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
 

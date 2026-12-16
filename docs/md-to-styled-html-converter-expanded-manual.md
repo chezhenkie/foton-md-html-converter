@@ -35,7 +35,7 @@ All arguments are optional.
 
 **Output goes into the same folder as the source files.** There are no hardcoded paths and no output-directory argument.
 
-**No console output on Windows.** The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux build prints progress and error lines like a normal terminal tool. On both platforms success and failure are signalled through the exit code (0 = all converted, 1 = at least one failure) and by the appearance of the `.html` files themselves.
+**No console output on Windows.** The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux build prints progress and error lines like a normal terminal tool. On both platforms success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the `.html` files themselves.
 
 ## 3. Flags
 
@@ -59,7 +59,7 @@ All arguments are optional.
 Dropping files or folders onto the exe passes each item as a bare quoted path:
 
 - Every dropped item is processed in order; one bad item (wrong extension, missing path, empty folder) is skipped (silently on Windows; an error line is printed on Linux/macOS) and the rest still convert.
-- The exit code is 1 if any item failed, 0 if all converted.
+- The exit code is 1 if any item failed to convert, 0 if all converted, 2 on an argument error.
 - Combining dropped paths with `--target` is an error: pick one input mode.
 - `--kicker` cannot be passed by drag-and-drop, but works from the command line in either mode.
 
@@ -72,7 +72,7 @@ Dropping files or folders onto the exe passes each item as a bare quoted path:
 | `` `code` `` | Inline `<code>` |
 | ```` ```lang ... ``` ```` | Fenced code block with optional language class |
 | `[text](url)` | Anchor link |
-| `\| ... \| ... \|` | Table with header row |
+| `\| ... \| ... \|` | Table; a leading separator row is skipped and the next row is the header |
 | `- item` / `1. item` | Unordered / ordered list |
 | `> quote` | Callout blockquote |
 | `---` / `***` / `___` | Horizontal rule (consumed, not rendered) |

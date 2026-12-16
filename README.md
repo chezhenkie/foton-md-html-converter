@@ -4,7 +4,7 @@
 
 # foton markdown converter
 
-`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, embedded Geist and Geist Mono fonts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` is a normal light theme with white paper and black ink; printing any theme leaves the toolbar out and resets the page margins.
+`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, embedded Geist and Geist Mono fonts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` is a normal light theme with white paper and black ink; printing any theme leaves the toolbar out and resets the wrap padding inside a 12mm page margin.
 
 - Input: dropped files and folders, one `--target` path, or the current folder.
 - Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
@@ -74,7 +74,7 @@ Download the binary from the [latest release](https://github.com/chezhenkie/foto
 | Linux ARM64 | `foton-md-html-converter-linux-arm64` | static musl ARM64 |
 | macOS Apple Silicon | `foton-md-html-converter-macos-arm64` | ad-hoc signed, not notarized |
 
-The Windows setup executables install per-user, without an admin prompt, to `%LOCALAPPDATA%\Programs\foton-md-html-converter`. The folder holds the binary, `LICENSE`, `README.md`, an illustrated `about.html` page with its pictures under `docs\`, and an uninstaller; the Start Menu gets the converter, the about page and the uninstaller, and the setup optionally adds the folder to the user PATH. `foton-md-html-converter-windows-x64-setup.exe` and `foton-md-html-converter-windows-aarch64-setup.exe` share one AppId, so a change of architecture upgrades in place. For a silent install run the setup with `/VERYSILENT`; add `/TASKS=` to skip the PATH entry.
+The Windows setup executables install per-user, without an admin prompt, to `%LOCALAPPDATA%\Programs\foton-md-html-converter`. The folder holds the binary, `LICENSE`, `README.md`, an illustrated `about.html` page with its pictures under `docs\`, and an uninstaller; the Start Menu gets the converter, the about page and the uninstaller, and the setup optionally adds the folder to the user PATH. `foton-md-html-converter-windows-x86_64-setup.exe` and `foton-md-html-converter-windows-aarch64-setup.exe` share one AppId, so a change of architecture upgrades in place. For a silent install run the setup with `/VERYSILENT`; add `/TASKS=` to skip the PATH entry.
 
 On Linux, mark the downloaded file executable:
 
@@ -116,7 +116,7 @@ foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
 
 | Argument | Meaning |
 |---|---|
-| `--target <path>` | One `.md`/`.txt` file or one folder. A bad target exits 1 before anything is converted. |
+| `--target <path>` | One `.md`/`.txt` file or one folder. In a folder, a file that fails to convert is reported and the rest still convert, then the run exits 1. A bad target itself exits 1 before anything is converted. |
 | `--kicker <text>` | Label above the document body, for example `--kicker "Product Docs"`. Omitted when empty. A drop cannot pass it. |
 | `PATH...` | One or more files or folders. Mutually exclusive with `--target`; combining them exits 1. |
 
@@ -136,7 +136,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 
 A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. A `#` heading that is the first non-empty line (after any front matter) becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file stem, except six hard-coded file names that carry their own titles. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
 
-The Windows builds open no console and print nothing. The Linux and macOS builds print the folder, one line per converted file and an error line per failure. All return 0 when every input converted and 1 when any failed.
+The Windows builds open no console and print nothing. The Linux and macOS builds print the folder, one line per converted file and an error line per failure. All return 0 when every input converted, 1 when any conversion failed and 2 on an argument error.
 
 ## Markdown
 
@@ -147,7 +147,7 @@ The Windows builds open no console and print nothing. The Linux and macOS builds
 | `` `code` `` | Inline `<code>` |
 | Fenced block, optional language tag | Escaped code in `<pre><code>`, language kept as a class |
 | `[text](url)` | Link |
-| `\| ... \|` | Table; the first row is the header, a separator row is dropped |
+| `\| ... \|` | Table; a leading separator row is skipped and the next row is the header, later separator rows are dropped |
 | `- item`, `* item`, `1. item` | Unordered or ordered list; indented items nest inside the parent item |
 | `> text` | Callout box |
 | `---`, `***`, `___` | Horizontal rule, consumed |

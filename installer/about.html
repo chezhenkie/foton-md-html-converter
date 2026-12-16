@@ -728,7 +728,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
       <figure class="shot"><img src="docs/readme-harbor.png" alt="Field Notes in the harbor dark theme"><figcaption>harbor - the default dark theme, navy with teal</figcaption></figure>
       <figure class="shot"><img src="docs/readme-ayu.png" alt="Field Notes in the ayu dark theme"><figcaption>ayu - near-black with warm text and amber accent</figcaption></figure>
     </div>
-    <p>The print friendly row opens the print theme: a normal light theme with white paper, black text and grey rules. Selecting it works like any other theme; printing any theme hides the toolbar and resets the page margins.</p>
+    <p>The print friendly row opens the print theme: a normal light theme with white paper, black text and grey rules. Selecting it works like any other theme; printing any theme hides the toolbar and resets the wrap padding inside a 12mm page margin.</p>
     <div class="shots">
       <figure class="shot single"><img src="docs/readme-print.png" alt="Field Notes in the print theme"><figcaption>print friendly - the light theme print, white paper and black ink</figcaption></figure>
     </div>
@@ -756,7 +756,7 @@ foton-md-html-converter-x64 notes.md archive misc</code></pre>
     <ul>
       <li><strong>Output beside the source.</strong> <code>notes.md</code> becomes <code>notes.html</code>; the source is never modified and there is no output directory option.</li>
       <li><strong>One folder level.</strong> A folder is scanned one level deep for <code>.md</code> and <code>.txt</code>, case-insensitive; subfolders are ignored.</li>
-      <li><strong>Quiet on Windows, talkative elsewhere.</strong> Every build returns exit code 0 when all inputs convert and 1 when any fail.</li>
+      <li><strong>Quiet on Windows, talkative elsewhere.</strong> Every build returns exit code 0 when all inputs convert, 1 when any conversion fails and 2 on an argument error.</li>
       <li><strong>Links keep the theme.</strong> Each local <code>.html</code> link carries the mode, both theme names, boldness and size, plus a small marker used by the back button.</li>
     </ul>
 
