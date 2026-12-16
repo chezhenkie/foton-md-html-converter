@@ -127,3 +127,41 @@ Contradicting findings are appended in the severity sections below, tagged [step
 - [x] recorded risk -> RR-10 [step2] Unverifiable from this repo, carried to triage as recorded claims: Python v7 equivalence (expanded manual :135,175; the original script is not in this repo); the MSVC resource-compiler leg of the windres claim (:183) - the GNU leg is proven by the scratch WSL build above, no MSVC host exists here; the simpleflow side of theme-name interoperability (README.md:31-36, specsheet:33-37, expanded:116, user manual:94-101 - the converter side resolves all nine names); the macOS ad-hoc signature (README.md:75,85-88; no macOS artifact in v1.10.0 and no signing step in build.yml); measured browser sizes not re-run in this pass (specsheet:119 panel 90px, :149 bar
   56px); performance report corpus, binaries, and methodology records absent from this repo (docs/performance-benchmark-report.md:10-13,23-32; its historical banner at :3-5 is present and accurate). Disposition: [x] recorded risk -> RR-10.
 - [x] recorded -> RR-11 [step2] Cross-references where documents state intended behavior that a Step 1 finding violates; the Step 1 finding governs, no duplicates opened: CRLF front matter, title, and lede (Step 1 parser Medium) vs README.md:137,154, expanded:105-106, specsheet:227; prototype theme names "ignored/fall back" (Step 1 js Medium) vs specsheet:76,139, README.md:57, expanded:115; Windows silent errors (Step 1 cli Medium) vs expanded:54-55 "clear error" for a bad --target; test-suite coverage wording (Step 1 tests Low) vs README.md:184 "covers ... the back button"; lede-small token rows (Step 1 dead-CSS Low) vs specsheet:51,129,194. Disposition: [x] recorded -> RR-11.
+
+## Step 5 closure (2026-12-16)
+
+- Step 4 landed in three batch commits, each ticking its findings above: batch A `13d6ad9`
+  (P-01, P-02, P-03), batch B `3222166` (P-04, P-05, P-06, P-07), batch C `03b4e8c` (P-08).
+  One deviation inside batch B: Inno Setup has no key-delete builtin, so P-07 calls
+  `RegDeleteKeyW` from advapi32.dll declared external, matching the existing
+  `SendMessageTimeoutW` pattern; the setup compile below is the proof.
+- Batch verification, run per batch and repeated at closure: `cargo fmt` clean,
+  `cargo clippy --all-targets -- -D warnings` clean, `cargo test` 89 passed (86 at audit
+  open plus 3 new tests); the P-03 node probe (13 checks) shows crafted theme names ignored
+  at every site and valid names accepted; the specsheet appendix verifier shows A-E
+  verbatim against the source constants after batches A and B.
+- Item proofs beyond the suite: P-04, a scratch `x86_64-pc-windows-gnu` release build embeds
+  FileVersion and ProductVersion `1.10.0.0` read from `CARGO_PKG_VERSION`; P-06, a scratch
+  Linux run over a folder holding one invalid-UTF-8 file converted both readable files,
+  reported the bad one and exited 1; P-07, a scratch `build-installers.ps1` compile built
+  both setups clean (output in scratch, the user install untouched as always).
+- Step 5 document check (repeat of Step 0): the converter shell in `docs/demo.html`,
+  `docs/index.html`, `docs/about.html` and `installer/about.html` is byte-identical to fresh
+  converter output (commit `5f0ddff`), custom style tails and page content preserved;
+  local references resolve (index 2, about 11, installer about 11, none missing); the six
+  published v1.10.0 assets in `releases/` still hash and size-match the Step 0 digests
+  above, unchanged by this audit; stale-claim greps over README, CHANGELOG, both manuals,
+  the specsheet and the three generated pages find none of the corrected strings.
+  `CHANGELOG.md` `[1.10.0]` stands as the shipped version history; the next release section
+  lands with the version bump. No current document restates audit history; this record is
+  the one pointer.
+- Artifact state: the shipped v1.10.0 binaries predate the Step 4 fixes by design. The next
+  release (version bump again, macOS CI job retried, per user direction) supersedes them;
+  RR-06 closes there, not here.
+- Workspace at closure: scratch folders and `src/target` removed, tree clean and committed,
+  7 commits ahead of `origin/main` including this closure commit; the push lands with the
+  version-bump phase on a named go-ahead.
+- Totals reconcile: 27 findings = 13 fixed (P-01..P-08) + 3 rejected (R-01..R-03) +
+  11 recorded risk (RR-01..RR-11). Every finding above stands ticked with its disposition.
+  This record is closed and immutable from this commit; the plan was not edited after
+  acceptance. A later audit gets its own record.
