@@ -625,8 +625,8 @@ const ThemeEngine=(function(){
   function apply(state){
     state=state||{};
     const mode=state.mode==='dark'?'dark':'light';
-    const dark=THEMES.dark[state.dark]?state.dark:'harbor';
-    const light=THEMES.light[state.light]?state.light:'vercel';
+    const dark=Object.prototype.hasOwnProperty.call(THEMES.dark,state.dark)?state.dark:'harbor';
+    const light=Object.prototype.hasOwnProperty.call(THEMES.light,state.light)?state.light:'vercel';
     const theme=THEMES[mode][mode==='dark'?dark:light];
     const font=state.font==='serif'?'serif':'sans-serif';
     const b=clampStep(state.brightness),s=clampStep(state.saturation);
@@ -683,8 +683,8 @@ const LinkState=(function(){
       if(i>0)out[p.slice(0,i)]=p.slice(i+1);
     });
     var mode=(out.mode==='dark'||out.mode==='light')?out.mode:null;
-    var dark=ThemeEngine.THEMES.dark[out.dark]?out.dark:null;
-    var light=ThemeEngine.THEMES.light[out.light]?out.light:null;
+    var dark=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,out.dark)?out.dark:null;
+    var light=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,out.light)?out.light:null;
     var bold=ThemeEngine.parseWeight(out.bold);
     var size=ThemeEngine.parseSize(out.size);
     if(!mode&&!dark&&!light&&bold===null&&size===null)return null;
@@ -741,8 +741,8 @@ const MenuBar=(function(){
     state.mode=opts.mode==='dark'||opts.mode==='light'
       ?opts.mode
       :(mq&&mq.matches?'dark':'light');
-    if(opts.dark&&ThemeEngine.THEMES.dark[opts.dark])state.dark=opts.dark;
-    if(opts.light&&ThemeEngine.THEMES.light[opts.light])state.light=opts.light;
+    if(opts.dark&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,opts.dark))state.dark=opts.dark;
+    if(opts.light&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,opts.light))state.light=opts.light;
     if(opts.manual)manual=true;
     if(opts.font)state.font=opts.font;
     const bw=ThemeEngine.parseWeight(opts.bold);
@@ -877,7 +877,7 @@ const MenuBar=(function(){
   }
 
   function setTheme(mode,name){
-    if(!ThemeEngine.THEMES[mode]||!ThemeEngine.THEMES[mode][name])return;
+    if((mode!=='dark'&&mode!=='light')||!Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES[mode],name))return;
     manual=true;
     state[mode]=name;
     state.mode=mode;
@@ -985,8 +985,8 @@ const MenuBar=(function(){
   function setValues(opts){
     opts=opts||{};
     if(opts.mode==='dark'||opts.mode==='light')state.mode=opts.mode;
-    if(opts.dark&&ThemeEngine.THEMES.dark[opts.dark])state.dark=opts.dark;
-    if(opts.light&&ThemeEngine.THEMES.light[opts.light])state.light=opts.light;
+    if(opts.dark&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,opts.dark))state.dark=opts.dark;
+    if(opts.light&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,opts.light))state.light=opts.light;
     if(opts.font)state.font=opts.font;
     if(opts.bold!==undefined){const w=ThemeEngine.parseWeight(opts.bold);if(w!==null)state.bold=w;}
     if(opts.size!==undefined){const s=ThemeEngine.parseSize(opts.size);if(s!==null)state.size=s;}

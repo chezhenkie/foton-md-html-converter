@@ -9,8 +9,8 @@ pub const LINK_STATE_JS: &str = r#"const LinkState=(function(){
       if(i>0)out[p.slice(0,i)]=p.slice(i+1);
     });
     var mode=(out.mode==='dark'||out.mode==='light')?out.mode:null;
-    var dark=ThemeEngine.THEMES.dark[out.dark]?out.dark:null;
-    var light=ThemeEngine.THEMES.light[out.light]?out.light:null;
+    var dark=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,out.dark)?out.dark:null;
+    var light=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,out.light)?out.light:null;
     var bold=ThemeEngine.parseWeight(out.bold);
     var size=ThemeEngine.parseSize(out.size);
     if(!mode&&!dark&&!light&&bold===null&&size===null)return null;
@@ -61,11 +61,13 @@ mod tests {
                 .contains("var mode=(out.mode==='dark'||out.mode==='light')?out.mode:null;")
         );
         assert!(
-            LINK_STATE_JS.contains("var dark=ThemeEngine.THEMES.dark[out.dark]?out.dark:null;")
+            LINK_STATE_JS.contains("var dark=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,out.dark)?out.dark:null;")
         );
         assert!(
-            LINK_STATE_JS.contains("var light=ThemeEngine.THEMES.light[out.light]?out.light:null;")
+            LINK_STATE_JS.contains("var light=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,out.light)?out.light:null;")
         );
+        assert!(!LINK_STATE_JS.contains("THEMES.dark[out.dark]"));
+        assert!(!LINK_STATE_JS.contains("THEMES.light[out.light]"));
         assert!(LINK_STATE_JS.contains("var bold=ThemeEngine.parseWeight(out.bold);"));
         assert!(LINK_STATE_JS.contains("var size=ThemeEngine.parseSize(out.size);"));
         assert!(

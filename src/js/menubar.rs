@@ -11,8 +11,8 @@ pub const MENUBAR_JS: &str = r#"const MenuBar=(function(){
     state.mode=opts.mode==='dark'||opts.mode==='light'
       ?opts.mode
       :(mq&&mq.matches?'dark':'light');
-    if(opts.dark&&ThemeEngine.THEMES.dark[opts.dark])state.dark=opts.dark;
-    if(opts.light&&ThemeEngine.THEMES.light[opts.light])state.light=opts.light;
+    if(opts.dark&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,opts.dark))state.dark=opts.dark;
+    if(opts.light&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,opts.light))state.light=opts.light;
     if(opts.manual)manual=true;
     if(opts.font)state.font=opts.font;
     const bw=ThemeEngine.parseWeight(opts.bold);
@@ -147,7 +147,7 @@ pub const MENUBAR_JS: &str = r#"const MenuBar=(function(){
   }
 
   function setTheme(mode,name){
-    if(!ThemeEngine.THEMES[mode]||!ThemeEngine.THEMES[mode][name])return;
+    if((mode!=='dark'&&mode!=='light')||!Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES[mode],name))return;
     manual=true;
     state[mode]=name;
     state.mode=mode;
@@ -255,8 +255,8 @@ pub const MENUBAR_JS: &str = r#"const MenuBar=(function(){
   function setValues(opts){
     opts=opts||{};
     if(opts.mode==='dark'||opts.mode==='light')state.mode=opts.mode;
-    if(opts.dark&&ThemeEngine.THEMES.dark[opts.dark])state.dark=opts.dark;
-    if(opts.light&&ThemeEngine.THEMES.light[opts.light])state.light=opts.light;
+    if(opts.dark&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,opts.dark))state.dark=opts.dark;
+    if(opts.light&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,opts.light))state.light=opts.light;
     if(opts.font)state.font=opts.font;
     if(opts.bold!==undefined){const w=ThemeEngine.parseWeight(opts.bold);if(w!==null)state.bold=w;}
     if(opts.size!==undefined){const s=ThemeEngine.parseSize(opts.size);if(s!==null)state.size=s;}
@@ -322,7 +322,10 @@ mod tests {
         let mode = MENUBAR_JS.find("modeBtn.addEventListener('click'").unwrap();
         assert!(MENUBAR_JS[mode..].starts_with("modeBtn.addEventListener('click',()=>{\n      manual=true;\n      setMode(state.mode==='dark'?'light':'dark');"));
         let theme = MENUBAR_JS.find("function setTheme(mode,name)").unwrap();
-        assert!(MENUBAR_JS[theme..].starts_with("function setTheme(mode,name){\n    if(!ThemeEngine.THEMES[mode]||!ThemeEngine.THEMES[mode][name])return;\n    manual=true;\n    state[mode]=name;\n    state.mode=mode;"));
+        assert!(MENUBAR_JS[theme..].starts_with("function setTheme(mode,name){\n    if((mode!=='dark'&&mode!=='light')||!Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES[mode],name))return;\n    manual=true;\n    state[mode]=name;\n    state.mode=mode;"));
+        assert!(!MENUBAR_JS.contains("THEMES.dark[opts.dark]"));
+        assert!(!MENUBAR_JS.contains("THEMES.light[opts.light]"));
+        assert!(!MENUBAR_JS.contains("THEMES[mode][name]"));
     }
 
     #[test]

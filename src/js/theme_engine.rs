@@ -136,8 +136,8 @@ pub const THEME_ENGINE_JS: &str = r##"const ThemeEngine=(function(){
   function apply(state){
     state=state||{};
     const mode=state.mode==='dark'?'dark':'light';
-    const dark=THEMES.dark[state.dark]?state.dark:'harbor';
-    const light=THEMES.light[state.light]?state.light:'vercel';
+    const dark=Object.prototype.hasOwnProperty.call(THEMES.dark,state.dark)?state.dark:'harbor';
+    const light=Object.prototype.hasOwnProperty.call(THEMES.light,state.light)?state.light:'vercel';
     const theme=THEMES[mode][mode==='dark'?dark:light];
     const font=state.font==='serif'?'serif':'sans-serif';
     const b=clampStep(state.brightness),s=clampStep(state.saturation);
@@ -200,11 +200,13 @@ mod tests {
         assert!(THEME_ENGINE_JS.contains("harbor:{bg:'#0F1A2B',card:'#143231',ink:'#C9C9C9',muted:'#999999',line:'#737373',accent:'#4FD1C5'}"));
         assert!(THEME_ENGINE_JS.contains("vercel:{bg:'#F3F3F1',card:'#FFFFFF',ink:'#20242A',muted:'#4E545C',line:'#C9CCD1',accent:'#9A6400'}"));
         assert!(
-            THEME_ENGINE_JS.contains("const dark=THEMES.dark[state.dark]?state.dark:'harbor';")
+            THEME_ENGINE_JS.contains("const dark=Object.prototype.hasOwnProperty.call(THEMES.dark,state.dark)?state.dark:'harbor';")
         );
         assert!(
-            THEME_ENGINE_JS.contains("const light=THEMES.light[state.light]?state.light:'vercel';")
+            THEME_ENGINE_JS.contains("const light=Object.prototype.hasOwnProperty.call(THEMES.light,state.light)?state.light:'vercel';")
         );
+        assert!(!THEME_ENGINE_JS.contains("THEMES.dark[state.dark]"));
+        assert!(!THEME_ENGINE_JS.contains("THEMES.light[state.light]"));
         assert!(THEME_ENGINE_JS.contains("root.setAttribute('data-theme',mode);"));
         assert!(THEME_ENGINE_JS.contains("root.setAttribute('data-dark',dark);"));
         assert!(THEME_ENGINE_JS.contains("root.setAttribute('data-light',light);"));

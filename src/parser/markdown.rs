@@ -13,6 +13,12 @@ fn strip_bom(md: &str) -> &str {
     md.strip_prefix('\u{feff}').unwrap_or(md)
 }
 
+// Opening front-matter fence: a trailing carriage return is line-ending
+// noise in CRLF files, so "---\r" opens front matter exactly like "---".
+fn is_front_matter_open(line: &str) -> bool {
+    line.strip_suffix('\r').unwrap_or(line) == "---"
+}
+
 fn is_hr(line: &str) -> bool {
     let Some(c) = line.chars().next() else {
         return false;
@@ -220,7 +226,7 @@ fn flush_code_block(html: &mut String, code_buf: &[&str], code_lang: &str) {
     html.push_str("<pre><code");
     if !code_lang.is_empty() {
         html.push_str(" class=\"language-");
-        html.push_str(code_lang);
+        html.push_str(&escape_html(code_lang));
         html.push('"');
     }
     html.push('>');
@@ -235,7 +241,7 @@ pub fn split_title(md: &str) -> (Option<String>, String) {
     let md = strip_bom(md);
     let mut lines: Vec<&str> = md.split('\n').collect();
     let mut i = 0;
-    if lines.first() == Some(&"---") {
+    if lines.first().is_some_and(|line| is_front_matter_open(line)) {
         i = 1;
         while i < lines.len() {
             let end = lines[i].trim() == "---";
@@ -264,7 +270,7 @@ pub fn split_title(md: &str) -> (Option<String>, String) {
 pub fn extract_lede(md: &str) -> Option<String> {
     let md = strip_bom(md);
     let lines: Vec<&str> = md.split('\n').collect();
-    if lines.first() != Some(&"---") {
+    if !lines.first().is_some_and(|line| is_front_matter_open(line)) {
         return None;
     }
     for line in lines.iter().skip(1) {
@@ -291,7 +297,7 @@ pub fn md_to_html_with_used_ids(md: &str, used_ids: &mut HashSet<String>) -> Str
     let mut html = String::with_capacity(md.len());
     let mut i = 0;
 
-    if lines.first() == Some(&"---") {
+    if lines.first().is_some_and(|line| is_front_matter_open(line)) {
         for (j, line) in lines.iter().enumerate().skip(1) {
             if line.trim() == "---" {
                 i = j + 1;
@@ -520,6 +526,28 @@ mod tests {
             md_to_html(input),
             "<pre><code class=\"language-python\">def f():\n    pass</code></pre>"
         );
+    }
+
+    #[test]
+    fn fence_language_cannot_break_out_of_the_class_attribute() {
+        let input = "```x\"><script>alert(1)</script>\ncode\n```\n";
+        let output = md_to_html(input);
+        assert!(
+            output.contains("class=\"language-x&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;\""),
+            "{}",
+            output
+        );
+        assert!(!output.contains("<script>"), "{}", output);
+    }
+
+    #[test]
+    fn crlf_front_matter_title_and_lede_match_lf() {
+        let input = "---\r\nlede: Hi there\r\n---\r\n# My Title\r\n\r\nBody\r\n";
+        let (title, body) = split_title(input);
+        assert_eq!(title.as_deref(), Some("My Title"));
+        assert_eq!(extract_lede(input), Some("Hi there".to_string()));
+        assert!(!body.contains("My Title"));
+        assert_eq!(md_to_html(&body), "<p>Body</p>");
     }
 
     #[test]

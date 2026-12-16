@@ -1,4 +1,4 @@
-use regex::Regex;
+use regex::{Captures, Regex};
 use std::sync::LazyLock;
 
 static CODE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"`([^`]+)`").unwrap());
@@ -23,12 +23,31 @@ pub fn escape_html(text: &str) -> String {
     out
 }
 
+// Scriptable URL schemes are refused as links (the text stays as plain
+// text). Browsers ignore leading whitespace/control characters and remove
+// tabs and newlines inside a URL, and schemes are case-insensitive, so the
+// check runs on the compacted, lowercased URL.
+fn is_scriptable_url(url: &str) -> bool {
+    let compact: String = url
+        .chars()
+        .filter(|c| !c.is_ascii_whitespace() && !c.is_control())
+        .collect();
+    let lower = compact.to_ascii_lowercase();
+    lower.starts_with("javascript:") || lower.starts_with("data:") || lower.starts_with("vbscript:")
+}
+
 fn decorate(text: &str) -> String {
     let text = BOLD_ITALIC_RE.replace_all(text, "<strong><em>$1</em></strong>");
     let text = BOLD_RE.replace_all(&text, "<strong>$1</strong>");
     let text = ITALIC_RE.replace_all(&text, "<em>$1</em>");
     LINK_RE
-        .replace_all(&text, r#"<a href="$2">$1</a>"#)
+        .replace_all(&text, |caps: &Captures| {
+            if is_scriptable_url(&caps[2]) {
+                caps[1].to_string()
+            } else {
+                format!(r#"<a href="{}">{}</a>"#, &caps[2], &caps[1])
+            }
+        })
         .to_string()
 }
 
@@ -205,6 +224,35 @@ mod tests {
             out
         );
         assert!(out.starts_with("<a href=\"a&quot;onmouseover=&quot;y\">x</a>"));
+    }
+
+    #[test]
+    fn scriptable_link_schemes_render_as_plain_text() {
+        for input in [
+            "[x](javascript:alert(1))",
+            "[x](JaVaScRiPt:alert)",
+            "[x]( javascript:alert)",
+            "[x](java\tscript:alert)",
+            "[x](data:text/html;base64,PHNjcmlwdD4=)",
+            "[x]( DATA:text/html,x)",
+            "[x](vbscript:msgbox)",
+        ] {
+            let out = inline(input);
+            assert!(!out.contains("<a "), "link kept for {input}: {out}");
+            assert!(out.contains('x'), "link text lost for {input}: {out}");
+        }
+        assert_eq!(inline("[x](javascript:alert(1))"), "x)");
+        assert_eq!(inline("[x](JaVaScRiPt:alert)"), "x");
+        assert_eq!(
+            inline("[x](https://example.com)"),
+            r#"<a href="https://example.com">x</a>"#
+        );
+        assert_eq!(
+            inline("[x](mailto:a@example.com)"),
+            r#"<a href="mailto:a@example.com">x</a>"#
+        );
+        assert_eq!(inline("[x](#anchor)"), "<a href=\"#anchor\">x</a>");
+        assert_eq!(inline("[x](other.html)"), r#"<a href="other.html">x</a>"#);
     }
 
     #[test]
