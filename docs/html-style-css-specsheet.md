@@ -110,7 +110,7 @@ Menus and panels open at `top: 23px` (0.5px below the 24px bar) on desktop, back
 - Row order: static `#print` row (`role="menuitemradio"`, `data-mode="light"`, `data-name="print"`, printer SVG in `.menu-ico` left plus `print friendly`), `.menu-sep` (`role="separator"`), five generated dark rows, `.menu-sep`, four generated light rows. The dark first row harbor carries the moon SVG icon and the light first row vercel carries the sun SVG icon; all other rows have an empty 13px `.menu-ico` gutter so labels align.
 - Rows are 18px high, 11px, flex aligned centre, gap 6px, padding 0 8px. Separators are 1px `--tb-line` with 3px vertical margin. Generated rows carry `data-mode` and `data-name`, `role="menuitemradio"`; only the active mode's selected theme has `aria-checked="true"`. `print friendly` is selected like any other row: it calls `setTheme('light','print')`, sets `manual`, closes the menu and returns focus to `#theme-btn`.
 - Opening focuses the checked `menuitemradio` row (fall back to the first row). ArrowUp and ArrowDown wrap, Home and End jump, skipping separator divs because navigation queries buttons. Escape closes and focuses `#theme-btn`; outside click closes; clicking the theme button toggles the menu and clicking the adjust button closes it.
-- The checked row takes `--accent` fill and `--pick-ink` text. In dark mode a hovered or focused unchecked row takes `color-mix(in srgb,var(--accent) 20%,var(--page-bg))` and `--page-ink` text. Light hover stays the line fill.
+- The checked row takes `--accent` fill and `--pick-ink` text. A hovered or focused unchecked row takes `color-mix(in srgb,var(--accent) 20%,var(--page-bg))` and `--page-ink` text in both modes.
 
 ### Adjust foldout
 
@@ -375,9 +375,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive"
 #tb .menu .menu-sep{height:1px;margin:3px 0;background:var(--tb-line)}
 #tb .menu-ico{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none}
 #tb .menu-ico svg{width:13px;height:13px;display:block}
-#tb .menu button:hover,#tb .menu button:focus-visible{background:var(--tb-line)}
-html[data-theme="dark"] #tb .menu button:hover:not([aria-checked="true"]),
-html[data-theme="dark"] #tb .menu button:focus-visible:not([aria-checked="true"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}
+#tb .menu button:hover:not([aria-checked="true"]),#tb .menu button:focus-visible:not([aria-checked="true"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}
 #tb .menu button[aria-checked="true"]{background:var(--accent);color:var(--pick-ink)}
 #tb .toggle{
   position:relative;width:44px;height:20px;padding:0;cursor:pointer;

@@ -40,9 +40,7 @@ pub const TOOLBAR_CSS: &str = r#"#tb{
 #tb .menu .menu-sep{height:1px;margin:3px 0;background:var(--tb-line)}
 #tb .menu-ico{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none}
 #tb .menu-ico svg{width:13px;height:13px;display:block}
-#tb .menu button:hover,#tb .menu button:focus-visible{background:var(--tb-line)}
-html[data-theme="dark"] #tb .menu button:hover:not([aria-checked="true"]),
-html[data-theme="dark"] #tb .menu button:focus-visible:not([aria-checked="true"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}
+#tb .menu button:hover:not([aria-checked="true"]),#tb .menu button:focus-visible:not([aria-checked="true"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}
 #tb .menu button[aria-checked="true"]{background:var(--accent);color:var(--pick-ink)}
 #tb .toggle{
   position:relative;width:44px;height:20px;padding:0;cursor:pointer;
@@ -148,15 +146,14 @@ mod tests {
     }
 
     #[test]
-    fn dark_hover_keeps_accent_tint_and_checked_row_keeps_accent_fill() {
+    fn hover_keeps_accent_tint_in_both_modes_and_checked_row_keeps_accent_fill() {
         assert!(TOOLBAR_CSS.contains(
-            "html[data-theme=\"dark\"] #tb .menu button:hover:not([aria-checked=\"true\"]),"
+            "#tb .menu button:hover:not([aria-checked=\"true\"]),#tb .menu button:focus-visible:not([aria-checked=\"true\"]){background:color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)}"
         ));
-        assert!(
-            TOOLBAR_CSS.contains(
-                "color-mix(in srgb,var(--accent) 20%,var(--page-bg));color:var(--page-ink)"
-            )
-        );
+        assert!(!TOOLBAR_CSS.contains("html[data-theme=\"dark\"] #tb .menu button:hover"));
+        assert!(!TOOLBAR_CSS.contains(
+            "#tb .menu button:hover,#tb .menu button:focus-visible{background:var(--tb-line)}"
+        ));
         assert!(TOOLBAR_CSS.contains("#tb .menu button[aria-checked=\"true\"]{background:var(--accent);color:var(--pick-ink)}"));
     }
 
