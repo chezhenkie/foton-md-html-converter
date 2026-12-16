@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.10.2]
+
+### Fixed
+
+- Theme foldout hover and focus in light mode: unchecked rows now use the accent
+  tint with page ink in both modes instead of grey line fill with grey text
+  (contrast rises from roughly 4.5-4.9:1 to 9.7-13.1:1 across the light themes).
+- Forced-dark opt-out: pages carry a `darkreader-lock` meta and narrow the
+  `color-scheme` meta to `only light` or `only dark` for the selected mode (the
+  theme CSS declares the same values), so Dark Reader in its default Dynamic
+  mode and Chromium Auto Dark Theme leave generated pages to their own themes.
+
 ## [1.10.1]
 
 ### Fixed
