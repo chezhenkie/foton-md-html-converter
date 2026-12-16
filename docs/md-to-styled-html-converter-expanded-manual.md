@@ -35,7 +35,7 @@ All arguments are optional.
 
 **Output goes into the same folder as the source files.** There are no hardcoded paths and no output-directory argument.
 
-**No console output on Windows.** The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux build prints progress and error lines like a normal terminal tool. On both platforms success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the `.html` files themselves.
+**No console output on Windows.** The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux and macOS builds print progress and error lines like normal terminal tools. On every platform success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the `.html` files themselves.
 
 ## 3. Flags
 
@@ -70,13 +70,13 @@ Dropping files or folders onto the exe passes each item as a bare quoted path:
 | `# ... ######` | Headings (h2 gets auto-numbered section counters) |
 | `**bold**` / `*italic*` / `***both***` | `<strong>`, `<em>`, combined |
 | `` `code` `` | Inline `<code>` |
-| ```` ```lang ... ``` ```` | Fenced code block with optional language class |
-| `[text](url)` | Anchor link |
+| ```` ```lang ... ``` ```` | Fenced code block with optional escaped language class |
+| `[text](url)` | Anchor link; `javascript:`, `data:` and `vbscript:` URLs render as plain text |
 | `\| ... \| ... \|` | Table; a leading separator row is skipped and the next row is the header |
-| `- item` / `1. item` | Unordered / ordered list |
+| `- item` / `* item` / `1. item` | Unordered / ordered list |
 | `> quote` | Callout blockquote |
 | `---` / `***` / `___` | Horizontal rule (consumed, not rendered) |
-| `--- ... ---` at file start | YAML front matter, skipped; a `lede:` line becomes the lede |
+| `--- ... ---` at file start | YAML front matter, skipped; a `lede:` line becomes the lede; a leading BOM is ignored and CRLF input behaves like LF |
 
 ## 5. Examples
 
@@ -111,7 +111,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 - **ThemeEngine** -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step). It also writes the typography variables: boldness (200 to 700, step 10; body and heading weight, with h3, strong and th 200 heavier capped at 900) and size (12.25 to 20, step 0.25; content type scaled by size/16, toolbar fixed).
 - **Print behavior** -- print friendly is a normal light theme, not a special state. `@media print` applies to every theme: it hides the toolbar, resets the wrap padding inside a 12mm page margin and keeps content breaks; colors and typography print as selected.
 - **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif; lede, emphasis and callouts are serif italic. Geist and Geist Mono are embedded; the serif switch uses OS serif stacks.
-- **System preference** -- detects `prefers-color-scheme` on load and applies matching mode until a manual mode or theme pick or a valid theme query.
+- **System preference** -- detects `prefers-color-scheme` on load and applies matching mode until a manual mode or theme pick or a valid mode/theme query.
 - **Theme query** -- `?mode=dark|light&dark=<name>&light=<name>&bold=<200-700>&size=<12.25-20>` opens the page in that state and is carried into every local `.html` link; unknown or invalid values are ignored. Boldness and size changes also rewrite the current history entry without stopping OS following.
 - **Shared theme names** -- the nine names (five dark and four light) match the simpleflow diagram skill for links between the tools; the converter adds a tenth light theme, `print`, locally. A link carries the mode and both names, and each page resolves them through its own table; the six values and the two toolbars stay separate, and one index can list diagram pages and converted markdown pages together.
 - **Page independence** -- each page is self-contained, so files converted at different times can share a folder; a page converted before the theme query existed ignores it and needs one reconversion.
@@ -171,7 +171,7 @@ Run these from the `src` directory.
 ### Current status
 
 - Rust port complete and functional
-- CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary)
+- CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)
 - Conversion tested; output matches the original Python v7 behavior
 - The ASCII diagram feature and the ` ```svg ` fence special case were removed;
   ` ```svg ` blocks render as plain escaped code blocks like any other language

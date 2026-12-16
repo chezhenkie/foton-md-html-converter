@@ -449,7 +449,7 @@ qQMzrR5tbWvkVyFLexjil1R0R74L0wLvDs5BeqpifVtYeGeNs7/v73x3NE/dacJXVrue1cG8G31bmimc
   --page-line:#C9CCD1;
   --card:#FFFFFF;
   --accent:#9A6400;
-  --pick-ink:#000000;
+  --pick-ink:#FFFFFF;
   --tb-ink:#4E545C;
   --tb-line:#C9CCD1;
   --thumb:#CBCBCB;
@@ -691,8 +691,8 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <p>you want one.</p>
 <h2 id="double-click"><span class="num">2</span>Double-click</h2>
 <div class="rule"></div>
-<p>Double-clicking the exe converts every <code>.md</code> and <code>.txt</code> file sitting in the</p>
-<p>same folder as the exe. Handy for keeping the exe in your documents folder</p>
+<p>Double-clicking the exe converts every <code>.md</code> and <code>.txt</code> file in the current</p>
+<p>folder, which Explorer sets to the folder holding the exe. Handy for keeping the exe in your documents folder</p>
 <p>and dropping fresh notes next to it.</p>
 <h2 id="command-line"><span class="num">3</span>Command line</h2>
 <div class="rule"></div>
@@ -788,7 +788,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 </ul>
 <p>a slug id, so contents and other in-page links resolve), bold, italic, code,</p>
 <p>links, tables, lists (indented items nest inside their parent item), quotes,</p>
-<p>and fenced code blocks.</p>
+<p>and fenced code blocks (the fence language is escaped; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> links render as plain text).</p>
 <ul>
 <li>Output never overwrites anything except the <code>.html</code> file with the same name</li>
 </ul>

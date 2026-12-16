@@ -1,7 +1,7 @@
 ﻿# foton-md-html-converter-x64.exe Performance Report
 
 > Historical report (2026-09-04, version 1.3.1 era). The numbers predate the
-> embedded Geist fonts and the current 1.10.0 page shell; kept as the record
+> embedded Geist fonts and the 1.10.0 page shell; kept as the record
 > of the structural pass measured here.
 
 **Date:** 2026-09-04

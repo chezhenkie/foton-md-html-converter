@@ -7,7 +7,7 @@ Toolbar: back at the far left, the other controls right-aligned, fixed 24px, wra
 
 ## 1. Themes
 
-A theme is a name, a mode and six values: page background, card fill, ink, muted text, line and accent. Five themes are dark and five are light. Dark opens on `harbor`, light on `vercel`, and the page follows the OS `prefers-color-scheme` until the reader picks a mode or theme or a valid query opens the page.
+A theme is a name, a mode and six values: page background, card fill, ink, muted text, line and accent. Five themes are dark and five are light. Dark opens on `harbor`, light on `vercel`, and the page follows the OS `prefers-color-scheme` until the reader picks a mode or theme or a valid mode/theme query opens the page.
 `print friendly` is the light theme `print`, a normal theme with white paper and black ink; selecting it works like any other name.
 
 | Theme | Mode | `bg` | `card` | `ink` | `muted` | `line` | `accent` |
@@ -141,7 +141,7 @@ A control is a native `<button>` or `<input>`, so Enter and Space work without h
 
 ### URL state
 
-Nothing is stored. `ThemeEngine.THEMES` validates mode, dark and light; `ThemeEngine.parseWeight` and `parseSize` validate bold and size.
+Nothing is stored. `ThemeEngine.THEMES` validates mode, dark and light; `ThemeEngine.parseWeight` and `parseSize` validate bold and size. Theme names are checked as own properties, so prototype names such as `constructor` are ignored.
 `readParams` returns the valid fields from the query and ignores invalid values; the query is valid when at least one field is accepted.
 `pickQuery(state)` returns `?mode=...&dark=...&light=...&bold=...&size=...`.
 `syncLinks` rewrites every local `.html` link with that query plus `&via=1`, keeping any hash and skipping `#`, `//`, scheme URLs and non-`.html` paths.
@@ -231,7 +231,7 @@ foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
 
 **Output rules:** HTML next to source (no output-directory). `--target` file=folder=nonexistent/wrong-ext rules apply. Drag-and-drop: items processed in order; bad items skipped; exit 1 if any failed. Self-contained: all CSS/JS inline, embedded Geist and Geist Mono with the concise OFL notice, ten themes, toolbar, OS serif stacks, system preference detection, responsive (780px toolbar, 620px content), layout-only print CSS, query with mode, names, bold and size.
 
-**Markdown:** the first `#` heading becomes the page title and is removed from the body; headings (h2 auto-numbered, every heading carries a GitHub-style slug id from its source text with `-1`/`-2` suffixes on repeats, plus 36px scroll margin under the toolbar), bold/italic/code inline, links, fenced code blocks, tables (a leading separator row is skipped, the next row is the header), lists (indented items nest inside the parent item), callout blockquotes, horizontal rules (consumed), YAML front matter (skipped; `lede:` becomes the lede).
+**Markdown:** the first `#` heading becomes the page title and is removed from the body; headings (h2 auto-numbered, every heading carries a GitHub-style slug id from its source text with `-1`/`-2` suffixes on repeats, plus 36px scroll margin under the toolbar), bold/italic/code inline, links, fenced code blocks, tables (a leading separator row is skipped, the next row is the header), lists (indented items nest inside the parent item), callout blockquotes, horizontal rules (consumed), YAML front matter (skipped; `lede:` becomes the lede; a leading BOM is ignored and CRLF input behaves like LF), fenced blocks with escaped languages, and `javascript:`, `data:` or `vbscript:` links as plain text.
 
 **Examples:**
 ```bash
@@ -1119,7 +1119,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
   --page-line:#C9CCD1;
   --card:#FFFFFF;
   --accent:#9A6400;
-  --pick-ink:#000000;
+  --pick-ink:#FFFFFF;
   --tb-ink:#4E545C;
   --tb-line:#C9CCD1;
   --thumb:#CBCBCB;

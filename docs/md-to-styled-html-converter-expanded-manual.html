@@ -449,7 +449,7 @@ qQMzrR5tbWvkVyFLexjil1R0R74L0wLvDs5BeqpifVtYeGeNs7/v73x3NE/dacJXVrue1cG8G31bmimc
   --page-line:#C9CCD1;
   --card:#FFFFFF;
   --accent:#9A6400;
-  --pick-ink:#000000;
+  --pick-ink:#FFFFFF;
   --tb-ink:#4E545C;
   --tb-line:#C9CCD1;
   --thumb:#CBCBCB;
@@ -691,7 +691,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <tr><td><code>PATH...</code></td><td><em>(none)</em></td><td>One or more files and/or folders to convert, as bare paths. This is what Windows drag-and-drop onto the exe produces. Cannot be combined with <code>--target</code>.</td></tr>
 </tbody></table>
 <p><strong>Output goes into the same folder as the source files.</strong> There are no hardcoded paths and no output-directory argument.</p>
-<p><strong>No console output on Windows.</strong> The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux build prints progress and error lines like a normal terminal tool. On both platforms success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the <code>.html</code> files themselves.</p>
+<p><strong>No console output on Windows.</strong> The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux and macOS builds print progress and error lines like normal terminal tools. On every platform success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the <code>.html</code> files themselves.</p>
 <h2 id="3-flags"><span class="num">3</span>3. Flags</h2>
 <div class="rule"></div>
 <table><thead><tr><th>Flag</th><th>Type</th><th>Meaning</th></tr></thead><tbody>
@@ -721,13 +721,13 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <tr><td><code># ... ######</code></td><td>Headings (h2 gets auto-numbered section counters)</td></tr>
 <tr><td><code>**bold**</code> / <code>*italic*</code> / <code>***both***</code></td><td><code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, combined</td></tr>
 <tr><td>`<code> </code>code<code> </code>`</td><td>Inline <code>&lt;code&gt;</code></td></tr>
-<tr><td>```<code> </code>`<code>lang ... </code>`<code> </code>```</td><td>Fenced code block with optional language class</td></tr>
-<tr><td><code>[text](url)</code></td><td>Anchor link</td></tr>
+<tr><td>```<code> </code>`<code>lang ... </code>`<code> </code>```</td><td>Fenced code block with optional escaped language class</td></tr>
+<tr><td><code>[text](url)</code></td><td>Anchor link; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> URLs render as plain text</td></tr>
 <tr><td>`\</td><td>... \</td><td>... \</td><td>`</td><td>Table; a leading separator row is skipped and the next row is the header</td></tr>
-<tr><td><code>- item</code> / <code>1. item</code></td><td>Unordered / ordered list</td></tr>
+<tr><td><code>- item</code> / <code>* item</code> / <code>1. item</code></td><td>Unordered / ordered list</td></tr>
 <tr><td><code>&gt; quote</code></td><td>Callout blockquote</td></tr>
 <tr><td><code>---</code> / <code>***</code> / <code>___</code></td><td>Horizontal rule (consumed, not rendered)</td></tr>
-<tr><td><code>--- ... ---</code> at file start</td><td>YAML front matter, skipped; a <code>lede:</code> line becomes the lede</td></tr>
+<tr><td><code>--- ... ---</code> at file start</td><td>YAML front matter, skipped; a <code>lede:</code> line becomes the lede; a leading BOM is ignored and CRLF input behaves like LF</td></tr>
 </tbody></table>
 <h2 id="5-examples"><span class="num">5</span>5. Examples</h2>
 <div class="rule"></div>
@@ -760,7 +760,7 @@ foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&q
 <li><strong>ThemeEngine</strong> -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step). It also writes the typography variables: boldness (200 to 700, step 10; body and heading weight, with h3, strong and th 200 heavier capped at 900) and size (12.25 to 20, step 0.25; content type scaled by size/16, toolbar fixed).</li>
 <li><strong>Print behavior</strong> -- print friendly is a normal light theme, not a special state. <code>@media print</code> applies to every theme: it hides the toolbar, resets the wrap padding inside a 12mm page margin and keeps content breaks; colors and typography print as selected.</li>
 <li><strong>Font toggle</strong> -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif; lede, emphasis and callouts are serif italic. Geist and Geist Mono are embedded; the serif switch uses OS serif stacks.</li>
-<li><strong>System preference</strong> -- detects <code>prefers-color-scheme</code> on load and applies matching mode until a manual mode or theme pick or a valid theme query.</li>
+<li><strong>System preference</strong> -- detects <code>prefers-color-scheme</code> on load and applies matching mode until a manual mode or theme pick or a valid mode/theme query.</li>
 <li><strong>Theme query</strong> -- <code>?mode=dark|light&amp;dark=&lt;name&gt;&amp;light=&lt;name&gt;&amp;bold=&lt;200-700&gt;&amp;size=&lt;12.25-20&gt;</code> opens the page in that state and is carried into every local <code>.html</code> link; unknown or invalid values are ignored. Boldness and size changes also rewrite the current history entry without stopping OS following.</li>
 <li><strong>Shared theme names</strong> -- the nine names (five dark and four light) match the simpleflow diagram skill for links between the tools; the converter adds a tenth light theme, <code>print</code>, locally. A link carries the mode and both names, and each page resolves them through its own table; the six values and the two toolbars stay separate, and one index can list diagram pages and converted markdown pages together.</li>
 <li><strong>Page independence</strong> -- each page is self-contained, so files converted at different times can share a folder; a page converted before the theme query existed ignores it and needs one reconversion.</li>
@@ -811,7 +811,7 @@ foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&q
 <h3 id="current-status">Current status</h3>
 <ul>
 <li>Rust port complete and functional</li>
-<li>CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary)</li>
+<li>CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)</li>
 <li>Conversion tested; output matches the original Python v7 behavior</li>
 <li>The ASCII diagram feature and the <code> </code>`<code>svg </code> fence special case were removed;</li>
 </ul>

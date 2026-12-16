@@ -22,9 +22,9 @@ and drop them onto the converter executable.
 
 ## Double-click
 
-Double-clicking the exe converts every `.md` and `.txt` file sitting in the
-same folder as the exe. Handy for keeping the exe in your documents folder
-and dropping fresh notes next to it.
+Double-clicking the exe converts every `.md` and `.txt` file in the current
+folder, which Explorer sets to the folder holding the exe. Handy for keeping
+the exe in your documents folder and dropping fresh notes next to it.
 
 ## Command line
 
@@ -114,7 +114,7 @@ typography print as selected. To print a white sheet with black ink, pick
 - Markdown support includes headings (numbered sections; every heading carries
   a slug id, so contents and other in-page links resolve), bold, italic, code,
   links, tables, lists (indented items nest inside their parent item), quotes,
-  and fenced code blocks.
+  and fenced code blocks (the fence language is escaped; `javascript:`, `data:` and `vbscript:` links render as plain text).
 - Output never overwrites anything except the `.html` file with the same name
   as its source.
 - Pages are independent. A file converted later joins an existing folder

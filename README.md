@@ -14,7 +14,7 @@
 
 ## Themes
 
-Ten themes ship. Five are dark and five are light; dark opens on harbor and light on vercel. The page follows the OS `prefers-color-scheme` until the reader picks a mode or theme or opens a theme query.
+Ten themes ship. Five are dark and five are light; dark opens on harbor and light on vercel. The page follows the OS `prefers-color-scheme` until the reader picks a mode or theme or opens a query naming a mode or theme.
 
 - Dark: harbor, github, solarized, oledblack, ayu.
 - Light: vercel, tokyonight, cursor, orng, print (the `print friendly` white sheet).
@@ -169,13 +169,13 @@ The Windows builds open no console and print nothing. The Linux and macOS builds
 | `#` to `######` | Heading with a GitHub-style slug `id`, so `#anchor` links resolve; `##` gets an automatic section number |
 | `**bold**`, `*italic*`, `***both***` | `<strong>`, `<em>`, combined |
 | `` `code` `` | Inline `<code>` |
-| Fenced block, optional language tag | Escaped code in `<pre><code>`, language kept as a class |
-| `[text](url)` | Link |
+| Fenced block, optional language tag | Escaped code in `<pre><code>`, language kept as an escaped class |
+| `[text](url)` | Link; `javascript:`, `data:` and `vbscript:` URLs render as plain text |
 | `\| ... \|` | Table; a leading separator row is skipped and the next row is the header, later separator rows are dropped |
 | `- item`, `* item`, `1. item` | Unordered or ordered list; indented items nest inside the parent item |
 | `> text` | Callout box |
 | `---`, `***`, `___` | Horizontal rule, consumed |
-| `--- ... ---` at the start | YAML front matter, skipped; `lede:` becomes the lede |
+| `--- ... ---` at the start | YAML front matter, skipped; `lede:` becomes the lede; a leading BOM is ignored and CRLF input behaves like LF |
 
 ## Files
 

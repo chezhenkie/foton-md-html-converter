@@ -449,7 +449,7 @@ qQMzrR5tbWvkVyFLexjil1R0R74L0wLvDs5BeqpifVtYeGeNs7/v73x3NE/dacJXVrue1cG8G31bmimc
   --page-line:#C9CCD1;
   --card:#FFFFFF;
   --accent:#9A6400;
-  --pick-ink:#000000;
+  --pick-ink:#FFFFFF;
   --tb-ink:#4E545C;
   --tb-line:#C9CCD1;
   --thumb:#CBCBCB;
@@ -670,7 +670,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <p>Toolbar: back at the far left, the other controls right-aligned, fixed 24px, wrapping at 780px and below.</p>
 <h2 id="1-themes"><span class="num">1</span>1. Themes</h2>
 <div class="rule"></div>
-<p>A theme is a name, a mode and six values: page background, card fill, ink, muted text, line and accent. Five themes are dark and five are light. Dark opens on <code>harbor</code>, light on <code>vercel</code>, and the page follows the OS <code>prefers-color-scheme</code> until the reader picks a mode or theme or a valid query opens the page.</p>
+<p>A theme is a name, a mode and six values: page background, card fill, ink, muted text, line and accent. Five themes are dark and five are light. Dark opens on <code>harbor</code>, light on <code>vercel</code>, and the page follows the OS <code>prefers-color-scheme</code> until the reader picks a mode or theme or a valid mode/theme query opens the page.</p>
 <p><code>print friendly</code> is the light theme <code>print</code>, a normal theme with white paper and black ink; selecting it works like any other name.</p>
 <table><thead><tr><th>Theme</th><th>Mode</th><th><code>bg</code></th><th><code>card</code></th><th><code>ink</code></th><th><code>muted</code></th><th><code>line</code></th><th><code>accent</code></th></tr></thead><tbody>
 <tr><td>harbor</td><td>dark</td><td><code>#0C192E</code></td><td><code>#143231</code></td><td><code>#C9C9C9</code></td><td><code>#999999</code></td><td><code>#737373</code></td><td><code>#4FD1C5</code></td></tr>
@@ -768,7 +768,7 @@ light: vercel, tokyonight, cursor, orng, print</code></pre>
 <p>Font switch: ON = <code>var(--font-ui)</code>, OFF = <code>var(--font-serif)</code>, and it drives body text and headings only. Every theme opens sans; a theme pick keeps the current font. Lede, <code>em</code> and callouts are serif italic in both positions. Code stays monospace; table headers, table cells and <code>em</code> inside a table stay UI sans in both positions.</p>
 <p>A control is a native <code>&lt;button&gt;</code> or <code>&lt;input&gt;</code>, so Enter and Space work without handlers.</p>
 <h3 id="url-state">URL state</h3>
-<p>Nothing is stored. <code>ThemeEngine.THEMES</code> validates mode, dark and light; <code>ThemeEngine.parseWeight</code> and <code>parseSize</code> validate bold and size.</p>
+<p>Nothing is stored. <code>ThemeEngine.THEMES</code> validates mode, dark and light; <code>ThemeEngine.parseWeight</code> and <code>parseSize</code> validate bold and size. Theme names are checked as own properties, so prototype names such as <code>constructor</code> are ignored.</p>
 <p><code>readParams</code> returns the valid fields from the query and ignores invalid values; the query is valid when at least one field is accepted.</p>
 <p><code>pickQuery(state)</code> returns <code>?mode=...&amp;dark=...&amp;light=...&amp;bold=...&amp;size=...</code>.</p>
 <p><code>syncLinks</code> rewrites every local <code>.html</code> link with that query plus <code>&amp;via=1</code>, keeping any hash and skipping <code>#</code>, <code>//</code>, scheme URLs and non-<code>.html</code> paths.</p>
@@ -830,7 +830,7 @@ light: vercel, tokyonight, cursor, orng, print</code></pre>
 <tr><td><code>PATH...</code></td><td>none</td><td>Bare paths (drag-and-drop). Mutually exclusive with <code>--target</code>.</td></tr>
 </tbody></table>
 <p><strong>Output rules:</strong> HTML next to source (no output-directory). <code>--target</code> file=folder=nonexistent/wrong-ext rules apply. Drag-and-drop: items processed in order; bad items skipped; exit 1 if any failed. Self-contained: all CSS/JS inline, embedded Geist and Geist Mono with the concise OFL notice, ten themes, toolbar, OS serif stacks, system preference detection, responsive (780px toolbar, 620px content), layout-only print CSS, query with mode, names, bold and size.</p>
-<p><strong>Markdown:</strong> the first <code>#</code> heading becomes the page title and is removed from the body; headings (h2 auto-numbered, every heading carries a GitHub-style slug id from its source text with <code>-1</code>/<code>-2</code> suffixes on repeats, plus 36px scroll margin under the toolbar), bold/italic/code inline, links, fenced code blocks, tables (a leading separator row is skipped, the next row is the header), lists (indented items nest inside the parent item), callout blockquotes, horizontal rules (consumed), YAML front matter (skipped; <code>lede:</code> becomes the lede).</p>
+<p><strong>Markdown:</strong> the first <code>#</code> heading becomes the page title and is removed from the body; headings (h2 auto-numbered, every heading carries a GitHub-style slug id from its source text with <code>-1</code>/<code>-2</code> suffixes on repeats, plus 36px scroll margin under the toolbar), bold/italic/code inline, links, fenced code blocks, tables (a leading separator row is skipped, the next row is the header), lists (indented items nest inside the parent item), callout blockquotes, horizontal rules (consumed), YAML front matter (skipped; <code>lede:</code> becomes the lede; a leading BOM is ignored and CRLF input behaves like LF), fenced blocks with escaped languages, and <code>javascript:</code>, <code>data:</code> or <code>vbscript:</code> links as plain text.</p>
 <p><strong>Examples:</strong></p>
 <pre><code class="language-bash">foton-md-html-converter-x64
 foton-md-html-converter-x64 --target C:\docs\notes.md
@@ -1678,7 +1678,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
   --page-line:#C9CCD1;
   --card:#FFFFFF;
   --accent:#9A6400;
-  --pick-ink:#000000;
+  --pick-ink:#FFFFFF;
   --tb-ink:#4E545C;
   --tb-line:#C9CCD1;
   --thumb:#CBCBCB;
