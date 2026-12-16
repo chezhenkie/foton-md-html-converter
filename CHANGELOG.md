@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.10.1]
+
+### Fixed
+
+- Fenced code blocks: the language tag is escaped, so a crafted fence line can no
+  longer break out of the class attribute and inject markup into the page.
+- Links with `javascript:`, `data:` or `vbscript:` URLs render as plain text (the
+  link text is kept); http, https, mailto, relative and anchor links are unchanged.
+- Files saved with CRLF line endings keep their front matter: the title and lede
+  are found exactly as in LF files instead of falling back to the file stem.
+- Theme names from a URL query are checked as own properties, so names like
+  `constructor` or `__proto__` are ignored instead of breaking the toolbar.
+- Folder conversion continues past a file that fails to convert and exits 1 at
+  the end, matching drag-and-drop mode.
+- An empty `--kicker ""` no longer emits an empty kicker element, and three dead
+  CSS rules are removed.
+- The Windows uninstaller now also deletes its own PATH marker registry key, not
+  only the value inside it.
+
+### Changed
+
+- Binary FileVersion and ProductVersion are read from the crate version at build
+  time instead of a second hand-kept copy.
+- Documentation corrections: the x64 setup filename, exit codes (0 success, 1
+  conversion failure, 2 argument error), print padding inside the 12mm margin,
+  and table header rows after a leading separator row.
+
 ## [1.10.0]
 
 ### Added
