@@ -58,7 +58,7 @@ All arguments are optional.
 
 Dropping files or folders onto the exe passes each item as a bare quoted path:
 
-- Every dropped item is processed in order; one bad item (wrong extension, missing path, empty folder) is skipped silently and the rest still convert.
+- Every dropped item is processed in order; one bad item (wrong extension, missing path, empty folder) is skipped (silently on Windows; an error line is printed on Linux/macOS) and the rest still convert.
 - The exit code is 1 if any item failed, 0 if all converted.
 - Combining dropped paths with `--target` is an error: pick one input mode.
 - `--kicker` cannot be passed by drag-and-drop, but works from the command line in either mode.
@@ -76,7 +76,7 @@ Dropping files or folders onto the exe passes each item as a bare quoted path:
 | `- item` / `1. item` | Unordered / ordered list |
 | `> quote` | Callout blockquote |
 | `---` / `***` / `___` | Horizontal rule (consumed, not rendered) |
-| `--- ... ---` at file start | YAML front matter (skipped silently) |
+| `--- ... ---` at file start | YAML front matter, skipped; a `lede:` line becomes the lede |
 
 ## 5. Examples
 
@@ -102,14 +102,14 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 ## 6. Output features
 
 - **Same-folder output** -- each `.html` file is written next to its source file (`.md` or `.txt`); there is no output-directory option.
-- **Document title** -- the first `#` heading becomes the `<title>` and the header `<h1>` and is removed from the body; without one the file name is the tab title only.
+- **Document title** -- a `#` heading that is the first non-empty line (after any front matter) becomes the `<title>` and the header `<h1>` and is removed from the body; without one the file stem is the tab title, except six hard-coded file names that carry their own titles (`title_for()` in `src/io/convert.rs`).
 - **Heading anchors** -- every heading carries an `id` slug computed GitHub-style from its source text (lowercase, punctuation dropped so `5.1` becomes `51`, spaces become hyphens), excluding the injected section number; repeated headings get `-1`, `-2` suffixes and an explicit `id`/`name` attribute in the source heading wins. In-page `href="#..."` contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.
 - **Nested lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup.
 - **Self-contained** -- each HTML file includes all CSS and JS inline; no external dependencies.
 - **Ten themes** -- five dark and five light, picked by name from the single `theme` menu, which has a divider between the dark and light groups; print friendly is the light theme `print`. Harbor carries the moon icon and vercel the sun icon; picking a name applies it and switches to that mode.
 - **Compact toolbar** -- 24px fixed bar with go back at the left, then mode switch, font switch, theme foldout, standalone brightness slider and adjust foldout (sat, bold, size). There are no divider bars. It wraps to two rows at 780px and below, where the foldouts open below the bar.
 - **ThemeEngine** -- adjusts the six theme values with the sliders: brightness (-3 to +3, 8% per step), saturation (-3 to +3, 15% per step). It also writes the typography variables: boldness (200 to 700, step 10; body and heading weight, with h3, strong and th 200 heavier capped at 900) and size (12.25 to 20, step 0.25; content type scaled by size/16, toolbar fixed).
-- **Print behavior** -- print friendly is a normal light theme, not a special state. `@media print` applies to every theme: it hides the toolbar, strips the page margins and keeps content breaks; colors and typography print as selected.
+- **Print behavior** -- print friendly is a normal light theme, not a special state. `@media print` applies to every theme: it hides the toolbar, resets the wrap padding inside a 12mm page margin and keeps content breaks; colors and typography print as selected.
 - **Font toggle** -- switches body/headings between serif and sans-serif; every theme opens sans, code stays monospace and tables stay sans-serif; lede, emphasis and callouts are serif italic. Geist and Geist Mono are embedded; the serif switch uses OS serif stacks.
 - **System preference** -- detects `prefers-color-scheme` on load and applies matching mode until a manual mode or theme pick or a valid theme query.
 - **Theme query** -- `?mode=dark|light&dark=<name>&light=<name>&bold=<200-700>&size=<12.25-20>` opens the page in that state and is carried into every local `.html` link; unknown or invalid values are ignored. Boldness and size changes also rewrite the current history entry without stopping OS following.
@@ -127,7 +127,7 @@ v7 is organized into four modules:
 |---|---|
 | Module 1 | Toolbar/styling CSS -- `TOOLBAR_CSS`, `THEME_CSS` and `CONTENT_CSS` in `src/css/` |
 | Module 2 | ThemeEngine, MenuBar, LinkState, OS-detect, theme-boot and init JS in `src/js/` |
-| Module 3 | Converter logic -- `md_to_html`, `TITLE_MAP`, `convert_file`, `main` |
+| Module 3 | Converter logic -- `md_to_html`, `collect_source_files`, `title_for`, `convert_file`, `main` |
 | Module 4 | `build_page` -- toolbar markup, OS detection, init script |
 
 ## 8. Rust Implementation
@@ -152,8 +152,8 @@ v7 is implemented in Rust. Same behavior as the original Python script, modular 
 | `src/assets/fonts/` | - | Geist and Geist Mono WOFF2 and OFL.txt |
 | `src/parser/markdown.rs` | Module 3 (md_to_html) | Markdown parser |
 | `src/parser/inline.rs` | Module 3 (inline, escape_html, plain_text) | Inline formatting and plain text for heading slugs |
-| `src/io/files.rs` | Module 3 (TITLE_MAP, collect_source_files) | File discovery |
-| `src/io/convert.rs` | Module 3 (convert_file) | Conversion loop |
+| `src/io/files.rs` | Module 3 (collect_source_files) | File discovery |
+| `src/io/convert.rs` | Module 3 (convert_file, title_for) | Conversion loop |
 | `src/main.rs` | Module 3 (main) | CLI entry point |
 
 ### Build targets
@@ -171,7 +171,7 @@ Run these from the `src` directory.
 ### Current status
 
 - Rust port complete and functional
-- All five target builds (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64) build clean in CI
+- CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary)
 - Conversion tested; output matches the original Python v7 behavior
 - The ASCII diagram feature and the ` ```svg ` fence special case were removed;
   ` ```svg ` blocks render as plain escaped code blocks like any other language

@@ -1,6 +1,7 @@
 # Builds the per-user Windows setup executables from the release binaries.
 # Input: foton-md-html-converter-x64.exe and foton-md-html-converter-arm64.exe.
-# ASCII only; Inno Setup 6.3 or newer is required for the arm64 identifier.
+# ASCII only; Inno Setup 6 is required (a recent 6.x for the arm64
+# identifier; the version is not checked by this script).
 
 [CmdletBinding()]
 param(
@@ -23,7 +24,7 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
     throw "version must be numeric x.y.z for the setup metadata: $Version"
 }
 
-if (-not $DistDir) { $DistDir = Join-Path $root "releases\v$Version" }
+if (-not $DistDir) { $DistDir = Join-Path $root "releases" }
 if (-not $OutDir) { $OutDir = Join-Path $root '_scratch\installers' }
 $DistDir = [IO.Path]::GetFullPath($DistDir).TrimEnd('\')
 $OutDir = [IO.Path]::GetFullPath($OutDir).TrimEnd('\')

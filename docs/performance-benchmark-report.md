@@ -1,5 +1,9 @@
 ﻿# foton-md-html-converter-x64.exe Performance Report
 
+> Historical report (2026-09-04, version 1.3.1 era). The numbers predate the
+> embedded Geist fonts and the current 1.10.0 page shell; kept as the record
+> of the structural pass measured here.
+
 **Date:** 2026-09-04
 **Executable:** foton-md-html-converter-x64.exe (Windows GNU build)
 **Platform:** Windows, local NTFS, binary and test corpus both on the native filesystem
@@ -22,7 +26,7 @@ Both binaries were built from the same commit base with the identical toolchain 
 |-----------|-------|--------------|---------|---------|--------------|--------------|---------|
 | small (5.1 KB) | 100 | 0.51 MB | 66.1 ms | 53.8 ms | 0.661 ms | 0.538 ms | 1.23x |
 | small (5.1 KB) | 1000 | 5.10 MB | 544.6 ms | 456.6 ms | 0.545 ms | 0.457 ms | 1.19x |
-| medium (51.2 KB) | 100 | 4.90 MB | 246.2 ms | 199.9 ms | 2.462 ms | 1.999 ms | 1.23x |
+| medium (51.2 KB) | 100 | 4.88 MB | 246.2 ms | 199.9 ms | 2.462 ms | 1.999 ms | 1.23x |
 | large (512 KB) | 10 | 4.88 MB | 197.5 ms | 166.3 ms | 19.755 ms | 16.632 ms | 1.19x |
 
 Min/max spread across the 5 timed runs was narrow for both binaries (for example, small-1000: old 530.2-556.0 ms, new 436.3-473.2 ms), so the averages are stable. The speedup is uniform at roughly 1.2x across all four configurations, which is consistent with the changes removing a fixed per-page cost (shell re-copy) and a proportional per-document cost (body double-write): the gain scales with page count and page size rather than with any one file shape.

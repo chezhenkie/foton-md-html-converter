@@ -90,7 +90,7 @@ Fixed, 24px high, 28px inset, fill `var(--page-bg)`, no bottom divider, 7px gap,
 
 | Control | Type | Behavior |
 |---|---|---|
-| Back | Button, thin left arrow plus `go back` label | Follows `window.history.back()`. Enabled when the Navigation API reports a same-origin entry behind, or on a local file reached through a generated link (`via=1`) with `history.length > 1`. Grey at opacity .4 otherwise. |
+| Back | Button, thin left arrow plus `go back` label | Follows `window.history.back()`. Enabled when the Navigation API reports a same-origin entry behind, or on a local file reached through a generated link (`via=1`) with `history.length > 1`, or - when the Navigation API boolean is absent - whenever `history.length > 1`. Grey at opacity .4 otherwise. |
 | Mode | 44x20px switch | Light or dark. Moon left, sun right, 16px thumb travels 17px. `aria-checked` true in light. |
 | Font | 44x20px switch | Serif or sans. ON is sans; `aria-checked` true in sans. I/line SVG icons. |
 | Theme foldout | Button `theme` plus one menu | Opens the combined theme menu: `print friendly`, a separator, the five dark names with a moon icon on harbor, a separator, the remaining four light names with a sun icon on vercel. |
@@ -99,7 +99,7 @@ Fixed, 24px high, 28px inset, fill `var(--page-bg)`, no bottom divider, 7px gap,
 
 ### Buttons and menus
 
-Buttons `.tb-btn` are 21px high, 11px/600, padding 0 8px, 1px border, radius 2px, gap 4px and vertically centred. Fold buttons are 74px minimum with a 3x4px solid caret 4px from the label. Back stays weight 300, letter-spacing .2px, its arrow dropped 1px. Hover, focus, active and disabled states and the 2px `--tb-ink` focus ring at 1px offset are shared; `prefers-reduced-motion` stops the 250ms transitions.
+Buttons `.tb-btn` are 21px high, 11px/600, padding 0 8px, 1px border, radius 2px, gap 4px and vertically centred. Fold buttons are 74px minimum with a 6x4px solid caret (3px transparent side borders, 4px top border) 4px from the label. Back stays weight 300, letter-spacing .2px, its arrow dropped 1px. There are no `.tb-btn` hover or active rules; `:disabled` greys to opacity .4, and the shared 2px `--tb-ink` `:focus-visible` ring sits at 1px offset; `prefers-reduced-motion` stops the 250ms transitions.
 
 Menus and panels open at `top: 23px` (0.5px below the 24px bar) on desktop, background `--page-bg`, 1px `--tb-line` border, radius 2px.
 
@@ -107,7 +107,7 @@ Menus and panels open at `top: 23px` (0.5px below the 24px bar) on desktop, back
 
 `#theme-btn` reads `theme`, title `Dark and light themes`, with `aria-expanded`, `aria-haspopup` and `aria-controls="theme-menu"`. `#theme-menu` has `role="menu"` and `aria-label="Theme"`.
 
-- Row order: static `#print` row (`role="menuitemradio"`, `data-mode="light"`, `data-name="print"`, printer SVG in `.menu-ico` left plus `print friendly`), `.menu-sep` (`role="separator"`), five generated dark rows, `.menu-sep`, five generated light rows. The dark first row harbor carries the moon SVG icon and the light first row vercel carries the sun SVG icon; all other rows have an empty 13px `.menu-ico` gutter so labels align.
+- Row order: static `#print` row (`role="menuitemradio"`, `data-mode="light"`, `data-name="print"`, printer SVG in `.menu-ico` left plus `print friendly`), `.menu-sep` (`role="separator"`), five generated dark rows, `.menu-sep`, four generated light rows. The dark first row harbor carries the moon SVG icon and the light first row vercel carries the sun SVG icon; all other rows have an empty 13px `.menu-ico` gutter so labels align.
 - Rows are 18px high, 11px, flex aligned centre, gap 6px, padding 0 8px. Separators are 1px `--tb-line` with 3px vertical margin. Generated rows carry `data-mode` and `data-name`, `role="menuitemradio"`; only the active mode's selected theme has `aria-checked="true"`. `print friendly` is selected like any other row: it calls `setTheme('light','print')`, sets `manual`, closes the menu and returns focus to `#theme-btn`.
 - Opening focuses the checked `menuitemradio` row (fall back to the first row). ArrowUp and ArrowDown wrap, Home and End jump, skipping separator divs because navigation queries buttons. Escape closes and focuses `#theme-btn`; outside click closes; clicking the theme button toggles the menu and clicking the adjust button closes it.
 - The checked row takes `--accent` fill and `--pick-ink` text. In dark mode a hovered or focused unchecked row takes `color-mix(in srgb,var(--accent) 20%,var(--page-bg))` and `--page-ink` text. Light hover stays the line fill.
@@ -119,8 +119,8 @@ Menus and panels open at `top: 23px` (0.5px below the 24px bar) on desktop, back
 Panel desktop: width 366px, padding 10px 8px, gap 10px, `display:none` and `display:flex` when open, absolute top 23px right 0, background `--page-bg`, 1px `--tb-line` border, radius 2px, z-index 20; height measured 90px. Rows are flex, gap 6px, min-height 16px. Icons are 15x15; labels 11px/700 width 42px; inputs flex 1 1 auto width auto min-width 0; readouts flex none min-width 48px, 10px, right aligned, tabular numerals.
 
 - `sat`: label for `#saturation`; range min -3 max 3 step 1 value 0, aria-label `Saturation`; readout `#saturation-value`; three-dot icon.
-- `bold`: label for `#mock-weight`; range min 200 max 700 step 10 value 400, aria-label `Boldness, font weight from 200 to 700`; readout `<output id="mock-weight-val" for="mock-weight">400</output>`; filled bold B SVG path (`fill-rule="evenodd"`, `fill="currentColor"`).
-- `size`: label for `#mock-size`; range min 12.25 max 20 step 0.25 value 16, aria-label `Base text size from 12.25 to 20 pixels`; readout `<output id="mock-size-val" for="mock-size">16.00</output>`; double-A SVG icon.
+- `bold`: label for `#mock-weight`; range min 200 max 700 step 10 value 400, aria-label `Boldness, font weight from 200 to 700`; readout `<output class="v" id="mock-weight-val" for="mock-weight">400</output>`; filled bold B SVG path (`fill-rule="evenodd"`, `fill="currentColor"`).
+- `size`: label for `#mock-size`; range min 12.25 max 20 step 0.25 value 16, aria-label `Base text size from 12.25 to 20 pixels`; readout `<output class="v" id="mock-size-val" for="mock-size">16.00</output>`; double-A SVG icon.
 
 Input on bold or size writes `--mock-weight`, `--mock-weight-strong` and `--mock-scale` on `:root` and updates the readouts (integer for bold, `toFixed(2)` without a unit for size). Opening the adjust panel closes the theme menu; opening the theme menu closes the adjust panel. Outside click outside `#adjust-group` closes the panel; Escape closes it and focuses `#adjust-btn`.
 
@@ -154,7 +154,7 @@ At 780px and below: bar height auto with a 44px minimum, 3px/10px padding, 4px g
 
 `print friendly` is the print theme, the light theme `print`; there is no `data-print` attribute, no print palette token, no print branch in the theme engine and no forced print colors. Brightness and saturation adjust the print theme like any other theme.
 
-`@media print` applies to every theme and is layout-only: `@page { margin: 12mm }`, `#tb { display: none }`, `.wrap { max-width: none !important; padding: 0 !important }`, and `break-inside: avoid` on header, tables, pre blocks, callouts, kicker, lede and rules. Palette, color scheme and typography are not overridden and `print-color-adjust` is not set, so colors and typography print as currently selected while the toolbar and page margins are stripped for all themes.
+`@media print` applies to every theme and is layout-only: `@page { margin: 12mm }`, `#tb { display: none }`, `.wrap { max-width: none !important; padding: 0 !important }`, and `break-inside: avoid` on header, tables, pre blocks, callouts, kicker, lede and rules. Palette, color scheme and typography are not overridden and `print-color-adjust` is not set, so colors and typography print as currently selected for all themes.
 
 ---
 

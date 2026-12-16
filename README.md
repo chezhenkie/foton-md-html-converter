@@ -58,7 +58,7 @@ Nothing is stored. A mode or theme pick rewrites the current history entry, so B
 
 ### Print
 
-`print friendly` is the print theme: a normal light theme with white paper, black ink and grey rules, selected like any other theme name. Printing any theme hides the toolbar, strips the page margins and keeps colors and typography as selected.
+`print friendly` is the print theme: a normal light theme with white paper, black ink and grey rules, selected like any other theme name. Printing any theme hides the toolbar, resets the wrap padding inside a 12mm page margin and keeps colors and typography as selected.
 
 <img src="docs/readme-bar-print.png" width="800" alt="Toolbar with the print theme selected">
 
@@ -134,7 +134,7 @@ foton-md-html-converter-x64 --target C:\docs --kicker "Product Docs"
 foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme.txt"
 ```
 
-A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. The first `#` heading becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file name. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
+A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. A `#` heading that is the first non-empty line (after any front matter) becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file stem, except six hard-coded file names that carry their own titles. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
 
 The Windows builds open no console and print nothing. The Linux and macOS builds print the folder, one line per converted file and an error line per failure. All return 0 when every input converted and 1 when any failed.
 

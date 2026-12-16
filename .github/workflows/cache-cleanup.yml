@@ -19,9 +19,9 @@ jobs:
       contents: read
       actions: write
     steps:
-      # Artifacts share the account-wide 500 MB quota with Packages. This repo
-      # builds on every push and every PR, so without pruning the quota is gone
-      # within a week. Keep only the newest artifact per name.
+      # Artifacts count against the account storage quota. This repo builds
+      # on every push and every PR, so without pruning old artifacts
+      # accumulate. Keep only the newest artifact per name.
       - name: Fetch artifacts
         shell: bash
         env:

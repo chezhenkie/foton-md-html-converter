@@ -31,7 +31,8 @@ All notable changes to this project are documented in this file. The format foll
 - Header top accent rule is 3px.
 - The old print state is gone: no `data-print` attribute, no print tokens or
   preview branch in the theme engine, and no forced print palette. Printing
-  any theme hides the toolbar, strips the page margins and keeps colors and
+  any theme hides the toolbar, resets the wrap padding inside a 12mm page
+  margin and keeps colors and
   typography as selected.
 
 ## [1.9.3]

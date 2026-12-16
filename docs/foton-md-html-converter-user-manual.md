@@ -49,9 +49,11 @@ With no arguments at all, the current folder is converted. Examples:
 
 ## The page it produces
 
-Open the generated `.html` file in any browser. The document's first `#`
-heading becomes the page title and is removed from the body, so it appears
-once. The page has a fixed toolbar: `go back` at the far left, the other controls
+Open the generated `.html` file in any browser. A `#` heading that is the
+document's first non-empty line (after any front matter) becomes the page
+title and is removed from the body, so it appears once. Without
+one, the tab shows the file stem, except six hard-coded file names that
+carry their own titles. The page has a fixed toolbar: `go back` at the far left, the other controls
 packed at the top right, with no divider bars between controls.
 
 - **Back** - returns to the page you came from; grey when this tab has no
@@ -100,7 +102,8 @@ the six values and the two toolbars stay separate.
 
 ## Printing
 
-Printing any theme hides the toolbar and strips the page margins; colors and
+Printing any theme hides the toolbar and resets the wrap padding inside a
+12mm page margin; colors and
 typography print as selected. To print a white sheet with black ink, pick
 `print friendly`, which is the light theme `print`, like any other theme.
 
