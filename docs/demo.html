@@ -26,7 +26,6 @@
 #tb .tb-btn.back{font-weight:300;letter-spacing:.2px;margin-right:auto}
 #tb .tb-btn.back svg{transform:translateY(1px)}
 #tb .brk{display:none}
-#tb .tb-btn.on{background:var(--tb-ink);color:var(--page-bg);border-color:var(--tb-ink)}
 #tb .tb-btn.fold{min-width:74px}
 #tb .tb-btn.fold::after{
   content:"";width:0;height:0;margin-left:4px;
@@ -502,7 +501,6 @@ h1,h2,h3,h4,h5,h6{
 }
 a{color:var(--accent);text-decoration:none;transition:color .2s}
 a:hover{text-decoration:underline}
-hr{border:none;border-top:1px solid var(--line);margin:2em 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
   @page{margin:12mm}
@@ -517,7 +515,6 @@ header{border-top:3px solid var(--accent);padding-top:28px;margin-bottom:8px;tra
 h1{font-size:calc(38px * var(--mock-scale));font-weight:var(--mock-weight);line-height:1.2;color:var(--page-ink);margin:0 0 12px;letter-spacing:-.01em;transition:color .25s}
 h1 em{font-style:italic;color:var(--accent);transition:color .25s}
 .lede{font-family:var(--font-serif);font-size:calc(18px * var(--mock-scale));line-height:1.5;color:var(--accent);margin:0 0 4px;font-style:italic;transition:color .25s}
-.lede small{display:block;font-style:normal;font-family:var(--font-ui);font-size:calc(12.5px * var(--mock-scale));color:var(--page-muted);margin-top:10px;transition:color .25s}
 h2{font-size:calc(26px * var(--mock-scale));font-weight:var(--mock-weight);color:var(--page-ink);margin:56px 0 6px;letter-spacing:-.01em;transition:color .25s}
 h2 .num{font-family:var(--font-ui);font-size:calc(14px * var(--mock-scale));color:var(--accent);vertical-align:super;margin-right:8px;transition:color .25s}
 h2+.rule{height:1px;background:var(--page-line);margin:0 0 22px;transition:background .25s}
@@ -839,8 +836,8 @@ rock-shelf   040 33 19     405.112    +0.001</code></pre>
   function apply(state){
     state=state||{};
     const mode=state.mode==='dark'?'dark':'light';
-    const dark=THEMES.dark[state.dark]?state.dark:'harbor';
-    const light=THEMES.light[state.light]?state.light:'vercel';
+    const dark=Object.prototype.hasOwnProperty.call(THEMES.dark,state.dark)?state.dark:'harbor';
+    const light=Object.prototype.hasOwnProperty.call(THEMES.light,state.light)?state.light:'vercel';
     const theme=THEMES[mode][mode==='dark'?dark:light];
     const font=state.font==='serif'?'serif':'sans-serif';
     const b=clampStep(state.brightness),s=clampStep(state.saturation);
@@ -892,8 +889,8 @@ rock-shelf   040 33 19     405.112    +0.001</code></pre>
       if(i>0)out[p.slice(0,i)]=p.slice(i+1);
     });
     var mode=(out.mode==='dark'||out.mode==='light')?out.mode:null;
-    var dark=ThemeEngine.THEMES.dark[out.dark]?out.dark:null;
-    var light=ThemeEngine.THEMES.light[out.light]?out.light:null;
+    var dark=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,out.dark)?out.dark:null;
+    var light=Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,out.light)?out.light:null;
     var bold=ThemeEngine.parseWeight(out.bold);
     var size=ThemeEngine.parseSize(out.size);
     if(!mode&&!dark&&!light&&bold===null&&size===null)return null;
@@ -945,8 +942,8 @@ rock-shelf   040 33 19     405.112    +0.001</code></pre>
     state.mode=opts.mode==='dark'||opts.mode==='light'
       ?opts.mode
       :(mq&&mq.matches?'dark':'light');
-    if(opts.dark&&ThemeEngine.THEMES.dark[opts.dark])state.dark=opts.dark;
-    if(opts.light&&ThemeEngine.THEMES.light[opts.light])state.light=opts.light;
+    if(opts.dark&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,opts.dark))state.dark=opts.dark;
+    if(opts.light&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,opts.light))state.light=opts.light;
     if(opts.manual)manual=true;
     if(opts.font)state.font=opts.font;
     const bw=ThemeEngine.parseWeight(opts.bold);
@@ -1081,7 +1078,7 @@ rock-shelf   040 33 19     405.112    +0.001</code></pre>
   }
 
   function setTheme(mode,name){
-    if(!ThemeEngine.THEMES[mode]||!ThemeEngine.THEMES[mode][name])return;
+    if((mode!=='dark'&&mode!=='light')||!Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES[mode],name))return;
     manual=true;
     state[mode]=name;
     state.mode=mode;
@@ -1189,8 +1186,8 @@ rock-shelf   040 33 19     405.112    +0.001</code></pre>
   function setValues(opts){
     opts=opts||{};
     if(opts.mode==='dark'||opts.mode==='light')state.mode=opts.mode;
-    if(opts.dark&&ThemeEngine.THEMES.dark[opts.dark])state.dark=opts.dark;
-    if(opts.light&&ThemeEngine.THEMES.light[opts.light])state.light=opts.light;
+    if(opts.dark&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.dark,opts.dark))state.dark=opts.dark;
+    if(opts.light&&Object.prototype.hasOwnProperty.call(ThemeEngine.THEMES.light,opts.light))state.light=opts.light;
     if(opts.font)state.font=opts.font;
     if(opts.bold!==undefined){const w=ThemeEngine.parseWeight(opts.bold);if(w!==null)state.bold=w;}
     if(opts.size!==undefined){const s=ThemeEngine.parseSize(opts.size);if(s!==null)state.size=s;}
