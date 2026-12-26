@@ -6,12 +6,42 @@
 
 `foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, embedded Geist and Geist Mono fonts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary with no runtime or package manager, and no settings, config or state files. A plain `1.txt` beside the executable is the only config-like file; it only switches on browser view mode and its content is never read. `print friendly` is a normal light theme with white paper and black ink; printing any theme leaves the toolbar out and resets the wrap padding inside a 12mm page margin.
 
-- Input: dropped files and folders, one `--target` path, or the current folder.
-- Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
-- View mode: `--view <path>`, or a path passed while a plain `1.txt` sits beside the executable, converts as usual and opens the page in the default browser, saving no page beside the source; the temporary view file goes in the executable folder (or OS temp when that cannot be written) and is removed after about 20 seconds.
+- **Normal mode (default)**: converts and saves each page as `<name>.html` beside its source. An existing page is replaced; the source is never modified. Input is dropped files and folders, one `--target` path, or the current folder.
+- **View mode**: `--view <path>`, a path passed while a plain `1.txt` sits beside the executable, dropping one path on a view-mode exe copy, or a shortcut carrying `--view`. Converts with the same parser, page and themes, opens the page in the default browser, and saves no page beside the source; the temporary view file goes in the executable folder (or OS temp when that cannot be written) and is removed after about 20 seconds.
 - Page: ten themes (nine shared names plus print), light and dark modes, a serif/sans switch, a back button, brightness, saturation, boldness and size.
 - Markdown: headings, emphasis, inline code, links, tables, lists, callouts and fenced blocks.
 - Platforms: Windows x86_64 and ARM64, Linux x86_64 and ARM64, macOS Apple Silicon. The Windows builds are silent GUI programs.
+
+## Modes
+
+The converter has two modes. Both use the same parser, page shell and themes; only where the converted page goes differs.
+
+| Mode | Starts with | What you get |
+|---|---|---|
+| **Normal mode** (default) | Dropping files or folders on the exe, double-clicking it, `--target <path>`, or bare `PATH...` | Saved `<name>.html` pages beside each source. An existing page is replaced; the source is never modified. |
+| **View mode** | `--view <path>`, a path passed while a plain `1.txt` sits beside the executable, dropping one path on a view-mode exe copy, or a shortcut carrying `--view` | The same page opened in the OS default browser. No page is saved beside the source; a temporary `foton-view-*.html` file goes in the executable folder (or the OS temp folder when that cannot be written) and is removed about 20 seconds later. |
+
+Normal mode accepts several files and folders per run. View mode takes exactly one path, a single file or one folder, and opens at most 10 tabs from a folder. The full rules are in [View mode](#view-mode) below.
+
+## View mode
+
+View mode converts with the same parser, page and themes, then opens each page in the OS default browser (Windows shell open, `xdg-open` on Linux, `open` on macOS). It saves no page beside the source: the temporary `foton-view-*.html` file goes in the executable folder, or in the OS temp folder when that cannot be written, so it sits beside the source only when the executable itself does.
+
+```sh
+# one file in the default browser, no saved page beside it
+foton-md-html-converter-x64 --view C:\docs\notes.md
+
+# one folder in the default browser, up to 10 tabs
+foton-md-html-converter-x64 --view C:\docs
+```
+
+- Activation: `--view <path>`, or dropping onto an executable copy that has a plain `1.txt` beside it, or onto a shortcut that carries `--view`. With `1.txt` beside the executable, one path is passed on its own without `--view`. `1.txt` works by presence only and is never read; it is the only config-like file, and there are no settings, config or state files.
+- Arguments: exactly one path, a `.md`/`.txt` file or a folder. `--view` with `--target`, `--kicker`, more than one path, no path or an unknown flag is a usage error: exit 2, nothing converted or opened. With `1.txt` beside the executable and no arguments, the same exit 2 applies instead of converting the current folder. View mode accepts one path per run, so drop one file or folder at a time.
+- Folder order: a single file is one tab. A folder converts and opens pages in sorted order, one browser open per file, capped at 10 tabs per run; files past the cap are not converted and the run exits 1.
+- View files: written as `foton-view-<stem>-<pid>-<n>.html` in the executable folder, or in the OS temp folder when the executable folder cannot be written. The stem keeps ASCII letters and digits (case preserved), `-` and `_`; every other character becomes `-`, dashes are collapsed, ends are trimmed, the length is capped at 40 characters, and an empty result becomes `note`. Files are plain, not hidden.
+- Lifetime: the converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then leaving it for a later sweep. Files whose browser open failed are deleted immediately. If nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never recreates, chases or reports it. Cleanup never changes the exit code.
+- Sweep: every conversion run, normal or view, removes leftover `foton-view-*.html` regular files older than 60 seconds from the executable folder and the OS temp folder, in those folders only, skipping symlinks and folders. Fresh files and files with other names are never touched.
+- Exit codes: 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not `.md`/`.txt`, an empty or unreadable folder, or a folder was cut at the 10-tab cap (remaining inputs are still processed); 2 on a usage error. Normal-mode conversion and exit codes are unchanged.
 
 ## Themes
 
@@ -160,29 +190,13 @@ foton-md-html-converter-x64 --target C:\docs --kicker "Product Docs"
 
 # mixed files and folders, as produced by a drop
 foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme.txt"
-
-# one file in the default browser, no saved page beside it
-foton-md-html-converter-x64 --view C:\docs\notes.md
-
-# one folder in the default browser, up to 10 tabs
-foton-md-html-converter-x64 --view C:\docs
 ```
 
 In normal mode a source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. A `#` heading that is the first non-empty line (after any front matter) becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file stem, except six hard-coded file names that carry their own titles. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
 
 The Windows builds open no console and print nothing in any mode. The Linux and macOS builds print the folder, one line per converted file and an error line per failure in normal mode, and error lines only in view mode. Normal mode returns 0 when every input converted, 1 when any conversion failed and 2 on an argument error.
 
-### View mode
-
-View mode converts with the same parser, page and themes, then opens each page in the OS default browser (Windows shell open, `xdg-open` on Linux, `open` on macOS). It saves no page beside the source: the temporary `foton-view-*.html` file goes in the executable folder, or in the OS temp folder when that cannot be written, so it sits beside the source only when the executable itself does.
-
-- Activation: `--view <path>`, or dropping onto an executable copy that has a plain `1.txt` beside it, or onto a shortcut that carries `--view`. `1.txt` works by presence only and is never read; it is the only config-like file, and there are no settings, config or state files.
-- Arguments: exactly one path, a `.md`/`.txt` file or a folder. `--view` with `--target`, `--kicker`, more than one path, no path or an unknown flag is a usage error: exit 2, nothing converted or opened. With `1.txt` beside the executable and no arguments, the same exit 2 applies instead of converting the current folder. View mode accepts one path per run, so drop one file or folder at a time.
-- Folder order: a single file is one tab. A folder converts and opens pages in sorted order, one browser open per file, capped at 10 tabs per run; files past the cap are not converted and the run exits 1.
-- View files: written as `foton-view-<stem>-<pid>-<n>.html` in the executable folder, or in the OS temp folder when the executable folder cannot be written. The stem keeps ASCII letters and digits (case preserved), `-` and `_`; every other character becomes `-`, dashes are collapsed, ends are trimmed, the length is capped at 40 characters, and an empty result becomes `note`. Files are plain, not hidden.
-- Lifetime: the converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then leaving it for a later sweep. Files whose browser open failed are deleted immediately. If nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never recreates, chases or reports it. Cleanup never changes the exit code.
-- Sweep: every conversion run, normal or view, removes leftover `foton-view-*.html` regular files older than 60 seconds from the executable folder and the OS temp folder, in those folders only, skipping symlinks and folders. Fresh files and files with other names are never touched.
-- Exit codes: 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not `.md`/`.txt`, an empty or unreadable folder, or a folder was cut at the 10-tab cap (remaining inputs are still processed); 2 on a usage error. Normal-mode conversion and exit codes are unchanged.
+View mode is the other mode: pass one path with `--view <path>`, or rely on `1.txt` beside the exe / a view-mode exe copy / a `--view` shortcut. Its activation, examples, folder cap, temporary files, sweep and exit codes are in [View mode](#view-mode) above.
 
 ## Markdown
 
