@@ -4,10 +4,11 @@
 
 # foton markdown converter
 
-`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, embedded Geist and Geist Mono fonts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary; there is no runtime, package manager or configuration file. `print friendly` is a normal light theme with white paper and black ink; printing any theme leaves the toolbar out and resets the wrap padding inside a 12mm page margin.
+`foton-md-html-converter` turns Markdown and plain text files into styled HTML pages. A page is one file: its CSS, scripts, embedded Geist and Geist Mono fonts, toolbar and themes are inline, so it opens from a folder, a share or a USB drive and makes no network requests. The converter is a native binary with no runtime or package manager, and no settings, config or state files. A plain `1.txt` beside the executable is the only config-like file; it only switches on browser view mode and its content is never read. `print friendly` is a normal light theme with white paper and black ink; printing any theme leaves the toolbar out and resets the wrap padding inside a 12mm page margin.
 
 - Input: dropped files and folders, one `--target` path, or the current folder.
 - Output: `<name>.html` beside the source. An existing page is replaced; the source is never modified.
+- View mode: `--view <path>` or a plain `1.txt` beside the executable converts as usual and opens the page in the default browser, writing no HTML in the source folder; temporary view files are removed after about 20 seconds.
 - Page: ten themes (nine shared names plus print), light and dark modes, a serif/sans switch, a back button, brightness, saturation, boldness and size.
 - Markdown: headings, emphasis, inline code, links, tables, lists, callouts and fenced blocks.
 - Platforms: Windows x86_64 and ARM64, Linux x86_64 and ARM64, macOS Apple Silicon. The Windows builds are silent GUI programs.
@@ -130,19 +131,22 @@ The Windows ARM64 build needs the ARM64 MSVC tools and `--target aarch64-pc-wind
 | Drop files or folders onto the exe | every dropped item, in order |
 | Double-click the exe | the current folder, which Explorer sets to the folder holding the exe |
 | `--target <path>` | one `.md` or `.txt` file, or one folder |
+| `--view <path>` | view mode: one `.md` or `.txt` file, or one folder, opened in the default browser |
 | `PATH...` | bare paths, the same input a drop produces |
 
-A folder is scanned one level deep for `.md` and `.txt`, case-insensitive. A dropped item that is missing, has another extension or is an empty folder counts as a failure; the remaining items still convert.
+A folder is scanned one level deep for `.md` and `.txt`, case-insensitive. A dropped item that is missing, has another extension or is an empty folder counts as a failure; the remaining items still convert. View mode is on with `--view`, or with no flag when a plain `1.txt` sits beside the executable; a path is still required, so no arguments with `1.txt` present is a usage error.
 
 ```text
 foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
+foton-md-html-converter-x64 --view <path>
 ```
 
 | Argument | Meaning |
 |---|---|
 | `--target <path>` | One `.md`/`.txt` file or one folder. In a folder, a file that fails to convert is reported and the rest still convert, then the run exits 1. A bad target itself exits 1 before anything is converted. |
-| `--kicker <text>` | Label above the document body, for example `--kicker "Product Docs"`. Omitted when empty. A drop cannot pass it. |
-| `PATH...` | One or more files or folders. Mutually exclusive with `--target`; combining them exits 1. |
+| `--kicker <text>` | Label above the document body, for example `--kicker "Product Docs"`. Omitted when empty. A drop cannot pass it. Not accepted with `--view`. |
+| `--view <path>` | View mode: one `.md`/`.txt` file or one folder, opened in the default browser with no HTML written beside the source. Takes one path and nothing else; combining it with `--target`, `--kicker`, more than one path or an unknown flag, or giving no path, exits 2. |
+| `PATH...` | One or more files or folders. Mutually exclusive with `--target`; combining them exits 1. View mode takes exactly one path, given with `--view` or on its own when `1.txt` is beside the executable; combining it with `--target` or `--kicker` exits 2. |
 
 ```sh
 # every .md and .txt in the current folder
@@ -156,11 +160,29 @@ foton-md-html-converter-x64 --target C:\docs --kicker "Product Docs"
 
 # mixed files and folders, as produced by a drop
 foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme.txt"
+
+# one file in the default browser, no HTML beside it
+foton-md-html-converter-x64 --view C:\docs\notes.md
+
+# one folder in the default browser, up to 10 tabs
+foton-md-html-converter-x64 --view C:\docs
 ```
 
-A source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. A `#` heading that is the first non-empty line (after any front matter) becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file stem, except six hard-coded file names that carry their own titles. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
+In normal mode a source keeps its name and gets a `.html` beside it: `notes.md` becomes `notes.html`. A `#` heading that is the first non-empty line (after any front matter) becomes the page title and is removed from the body, so it appears once. A document without a leading heading gets no injected heading; the tab uses the file stem, except six hard-coded file names that carry their own titles. A `lede:` line in YAML front matter becomes the italic line under the kicker, and `--kicker` adds the label above it.
 
-The Windows builds open no console and print nothing. The Linux and macOS builds print the folder, one line per converted file and an error line per failure. All return 0 when every input converted, 1 when any conversion failed and 2 on an argument error.
+The Windows builds open no console and print nothing in any mode. The Linux and macOS builds print the folder, one line per converted file and an error line per failure in normal mode, and error lines only in view mode. Normal mode returns 0 when every input converted, 1 when any conversion failed and 2 on an argument error.
+
+### View mode
+
+View mode converts with the same parser, page and themes, then opens each page in the OS default browser (Windows shell open, `xdg-open` on Linux, `open` on macOS). It never writes HTML into the source folder.
+
+- Activation: `--view <path>`, or dropping onto an executable copy that has a plain `1.txt` beside it, or onto a shortcut that carries `--view`. `1.txt` works by presence only and is never read; it is the only config-like file, and there are no settings, config or state files.
+- Arguments: exactly one path, a `.md`/`.txt` file or a folder. `--view` with `--target`, `--kicker`, more than one path, no path or an unknown flag is a usage error: exit 2, nothing converted or opened. With `1.txt` beside the executable and no arguments, the same exit 2 applies instead of converting the current folder. View mode accepts one path per run, so drop one file or folder at a time.
+- Folder order: a single file is one tab. A folder converts and opens pages in sorted order, one browser open per file, capped at 10 tabs per run; files past the cap are not converted and the run exits 1.
+- View files: written as `foton-view-<stem>-<pid>-<n>.html` in the executable folder, or in the OS temp folder when the executable folder cannot be written. The stem keeps ASCII letters and digits (case preserved), `-` and `_`; every other character becomes `-`, dashes are collapsed, ends are trimmed, the length is capped at 40 characters, and an empty result becomes `note`. Files are plain, not hidden.
+- Lifetime: the converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then leaving it for a later sweep. Files whose browser open failed are deleted immediately. If nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never recreates, chases or reports it. Cleanup never changes the exit code.
+- Sweep: every run, normal or view, removes leftover `foton-view-*.html` regular files older than 60 seconds from the executable folder and the OS temp folder, in those folders only, skipping symlinks and folders. Fresh view files and other files are never touched.
+- Exit codes: 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, or a folder was cut at the 10-tab cap (remaining inputs are still processed); 2 on a usage error. Normal mode is unchanged.
 
 ## Markdown
 
@@ -193,6 +215,7 @@ The Windows builds open no console and print nothing. The Linux and macOS builds
 | `src/html/` | Page assembly and toolbar markup |
 | `src/css/`, `src/js/` | Embedded page styles and scripts |
 | `src/io/` | Folder scan and per-file conversion |
+| `src/view/` | View mode: temporary view files, browser launch, cleanup and sweep |
 | `src/build.rs` | Windows version resource and icon |
 | `src/assets/fonts/` | Embedded Geist and Geist Mono WOFF2 files and OFL.txt |
 | `fonts/` | Geist source archives, license copies, font sheets and notes |
@@ -211,11 +234,12 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-The suite covers the parser, escaping, page assembly, toolbar controls, the back button, the theme and typography query, embedded fonts and folder scan. CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
+The suite covers the parser, escaping, page assembly, toolbar controls, the back button, the theme and typography query, embedded fonts, folder scan and view mode (naming, sweep, cleanup, launching and the CLI rules). CI runs the checks, builds the five targets, and builds both Windows installers; every artifact is kept for seven days.
 
 ## Limits
 
-- Output is always beside the source. There is no output directory.
+- Output is beside the source in normal mode. View mode writes temporary `foton-view-*.html` files in the executable folder (or the OS temp folder) and deletes them after the browser view. There is no output directory.
+- View mode takes one path per run, opens at most 10 tabs from a folder, and keeps the converter process alive for about 20 seconds after the last page opens before deleting its temporary files.
 - One folder level is scanned; subfolders are ignored.
 - A top-level paragraph is one source line. Hard-wrapped top-level text becomes a series of paragraphs; wrapped lines inside a list item stay one paragraph.
 - Reference links, footnotes, bare-URL autolinking and raw HTML pass-through are outside the parser; raw HTML is escaped.

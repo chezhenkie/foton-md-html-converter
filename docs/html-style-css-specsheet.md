@@ -217,19 +217,23 @@ All headings carry 36px `scroll-margin-top` under the fixed toolbar. Breakpoint 
 
 ## 8. The Converter
 
-`foton-md-html-converter-x64` reads `.md`/`.txt`, writes one self-contained page beside each source.
+`foton-md-html-converter-x64` reads `.md`/`.txt` and writes one self-contained page beside each source in normal mode. `--view <path>`, or a plain `1.txt` beside the executable, opens the same page in the default browser instead and writes no HTML in the source folder.
 
 ```bash
 foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
+foton-md-html-converter-x64 --view <path>
 ```
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `--target <path>` | cwd | Single `.md`/`.txt` file or directory. |
-| `--kicker <text>` | empty | Small uppercase label above the body. |
-| `PATH...` | none | Bare paths (drag-and-drop). Mutually exclusive with `--target`. |
+| `--kicker <text>` | empty | Small uppercase label above the body. Not accepted with `--view`. |
+| `--view <path>` | off | View mode: one `.md`/`.txt` file or one directory, opened in the default browser. |
+| `PATH...` | none | Bare paths (drag-and-drop). Mutually exclusive with `--target`; view mode takes exactly one path. |
 
-**Output rules:** HTML next to source (no output-directory). `--target` file=folder=nonexistent/wrong-ext rules apply. Drag-and-drop: items processed in order; bad items skipped; exit 1 if any failed. Self-contained: all CSS/JS inline, embedded Geist and Geist Mono with the concise OFL notice, ten themes, toolbar, OS serif stacks, system preference detection, responsive (780px toolbar, 620px content), layout-only print CSS, query with mode, names, bold and size.
+**Output rules:** In normal mode, HTML next to source (no output-directory). `--target` file=folder=nonexistent/wrong-ext rules apply. Drag-and-drop: items processed in order; bad items skipped; exit 1 if any failed. Self-contained: all CSS/JS inline, embedded Geist and Geist Mono with the concise OFL notice, ten themes, toolbar, OS serif stacks, system preference detection, responsive (780px toolbar, 620px content), layout-only print CSS, query with mode, names, bold and size.
+
+**View mode:** active with `--view <path>`, or with no flag when a plain `1.txt` sits beside the executable (presence only, content never read; the only config-like file, no settings, config or state files). Exactly one positional path; `--view` with `--target`, `--kicker`, more than one path, no path or unknown flags exits 2, and `1.txt` with no arguments is the same usage error with no current-folder fallback. A single file is one tab; a folder converts and opens pages in sorted order, one browser open per file, capped at 10 tabs per run, with files past the cap not converted and the run exiting 1. Browser launch uses the OS default: shell open on Windows, `xdg-open` on Linux, `open` on macOS; the page, parser, toolbar and themes are unchanged. View files are plain, written as `foton-view-<stem>-<pid>-<n>.html` in the executable folder or, if it cannot be created there, the OS temp folder; the stem keeps ASCII letters and digits (case preserved), `-` and `_`, maps everything else to `-`, collapses dashes, trims ends, caps at 40 characters and becomes `note` when empty. The converter process stays alive about 20 seconds after the last page opens, then deletes the files it wrote (bounded retry, then left for a later sweep); files whose open failed are deleted at once, nothing waits when nothing opened, a moved or deleted view file is treated as already gone and never chased or recreated, and cleanup never changes the exit code. Every run, normal or view, sweeps leftover `foton-view-*.html` regular files older than 60 seconds in the executable folder and OS temp folder, non-recursive, skipping symlinks and directories, best-effort. View-mode exit codes: 0 all inputs converted and opened, 1 any conversion or open failure or folder truncated by the cap (remaining inputs still processed), 2 usage error. Normal-mode behavior is unchanged. Dropping onto an executable copy with `1.txt` beside it, or a shortcut carrying `--view`, uses view mode. Windows builds stay silent; Linux and macOS print error lines to stderr in view mode.
 
 **Markdown:** the first `#` heading becomes the page title and is removed from the body; headings (ATX with closing `#` stripped, or `===`/`---` setext; h2 auto-numbered, every heading carries a GitHub-style slug id from its source text with `-1`/`-2` suffixes on repeats, plus 36px scroll margin under the toolbar), bold/italic/strikethrough/code inline (asterisk and underscore emphasis, backslash escapes, common named and numeric character references decoded in prose), links and images (including linked images, link titles, one level of balanced parentheses in URLs, angle autolinks; `javascript:`, `data:` or `vbscript:` URLs render as plain text or alt text), code blocks (fenced with backticks or tildes whose closing fence matches the opening character and is at least as long, escaped language, or 4-space indented), tables (alignment markers set `align`, escaped pipes stay in their cell, outer pipes are optional, a leading separator row is skipped and the next row is the header), lists (indented items nest inside the parent item; headings, paragraphs, code blocks and tables indented under an item render inside its `<li>`; blank lines between items keep one list; `- [ ]`/`- [x]` task checkboxes; first ordered number sets `<ol start>`), callout blockquotes, horizontal rules (consumed), and YAML front matter (YAML-shaped lines with at least one `key:` line, skipped; `lede:` becomes the lede; a leading BOM is ignored and CRLF input behaves like LF).
 
@@ -239,6 +243,8 @@ foton-md-html-converter-x64
 foton-md-html-converter-x64 --target C:\docs\notes.md
 foton-md-html-converter-x64 --target C:\docs\ --kicker "Product Docs"
 foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive"
+foton-md-html-converter-x64 --view C:\docs\notes.md
+foton-md-html-converter-x64 --view C:\docs
 ```
 
 ---

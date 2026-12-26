@@ -1,7 +1,7 @@
 # markdown-to-stylecss-html-translate -- v7 Reference
 
 > Tool: `foton-md-html-converter-x64`
-> Converts Markdown/text files into styled, self-contained HTML pages **in the same folder as each source**.
+> Converts Markdown/text files into styled, self-contained HTML pages **in the same folder as each source**, or opens them in the default browser in view mode without saving beside the source.
 
 ## 1. Overview
 
@@ -16,34 +16,49 @@ Pages open in **the OS mode, sans-serif type and the default theme names** (harb
 
 > **v7 is the only current converter.** v6 (old 3-toggle system) and earlier versions are obsolete.
 
-### hard rule: same-folder output
-Every generated `.html` file **always** lands in the same directory as its source file. There is **no output-directory concept** in v7 -- no separate or overridable output folder exists, so this rule cannot be violated. Point the script at a file or a folder, and the HTML appears right next to the sources.
+### hard rule: output placement
+In normal mode every generated `.html` file **always** lands in the same directory as its source file. There is **no output-directory concept** in v7 -- no separate or overridable output folder exists. Point the script at a file or a folder, and the HTML appears right next to the sources. View mode (`--view <path>`, or a plain `1.txt` beside the executable) is the one exception: it never writes beside the source, instead writing temporary `foton-view-<stem>-<pid>-<n>.html` files in the executable folder (falling back to the OS temp folder), opening them in the default browser and deleting them after about 20 seconds.
 
 ## 2. Usage
 
 ```bash
 foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
+foton-md-html-converter-x64 --view <path>
 ```
 
-All arguments are optional.
+In normal mode all arguments are optional; view mode takes exactly one path.
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `--target <path>` | *(current directory)* | Path to a single `.md`/`.txt` file **or** a directory to convert. Trailing slashes are ignored. When absent, every `.md` and `.txt` in the current directory is converted. |
-| `--kicker <text>` | *(empty)* | Small uppercase label shown above the body on every content page (e.g. "REST API", "Knowledge Base"). Omitted if empty. |
-| `PATH...` | *(none)* | One or more files and/or folders to convert, as bare paths. This is what Windows drag-and-drop onto the exe produces. Cannot be combined with `--target`. |
+| `--kicker <text>` | *(empty)* | Small uppercase label shown above the body on every content page (e.g. "REST API", "Knowledge Base"). Omitted if empty. Not accepted with `--view`. |
+| `--view <path>` | *(off)* | View mode: one `.md`/`.txt` file or one folder, converted and opened in the default browser without writing HTML beside the source. |
+| `PATH...` | *(none)* | One or more files and/or folders to convert, as bare paths. This is what Windows drag-and-drop onto the exe produces. Cannot be combined with `--target`; view mode takes exactly one path. |
 
-**Output goes into the same folder as the source files.** There are no hardcoded paths and no output-directory argument.
+**Normal mode writes each `.html` beside its source file.** There are no hardcoded paths and no output-directory argument. View mode writes temporary `foton-view-*.html` files in the executable folder (or the OS temp folder) and deletes them after the browser view; see section 3.
 
-**No console output on Windows.** The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux and macOS builds print progress and error lines like normal terminal tools. On every platform success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the `.html` files themselves.
+**No console output on Windows.** The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux and macOS builds print progress and error lines like normal terminal tools in normal mode, and error lines only in view mode. On every platform success and failure are signalled through the exit code (0 = all converted and, in view mode, opened; 1 = at least one conversion or browser-open failure, or a folder cut at the 10-tab view limit; 2 = argument error) and, in normal mode, by the appearance of the `.html` files themselves.
 
 ## 3. Flags
 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--target <path>` | optional | Path to a single `.md`/`.txt` file **or** a directory. A directory (trailing slash optional) converts every `.md` and `.txt` inside it. Default: convert every `.md` and `.txt` in the current working directory. |
-| `--kicker <text>` | optional | Kicker text shown above the body on each page. Omitted if empty. |
-| `PATH...` | optional | Files and/or folders to convert (drag-and-drop). Files are validated for `.md`/`.txt`; directories are scanned like `--target`. |
+| `--kicker <text>` | optional | Kicker text shown above the body on each page. Omitted if empty. Not accepted with `--view`. |
+| `--view <path>` | optional | View mode: convert one `.md`/`.txt` file or one folder and open each page in the default browser, saving no HTML beside the source. Takes exactly one path and cannot be combined with `--target`, `--kicker`, extra paths or unknown flags. |
+| `PATH...` | optional | Files and/or folders to convert (drag-and-drop). Files are validated for `.md`/`.txt`; directories are scanned like `--target`. Single path in view mode. |
+
+### View mode rules
+
+View mode is active with `--view <path>`, or with no flag when a plain `1.txt` file sits beside the executable. `1.txt` works by presence only; its content is never read. It is the only config-like file: there are no settings, config or state files. Dropping onto a view-mode exe copy (exe plus `1.txt` in its folder) or onto a shortcut carrying `--view` uses view mode and accepts one dropped path per run.
+
+- **Arguments:** exactly one positional path, a `.md`/`.txt` file or a folder. `--view` with `--target`, `--kicker`, more than one path, no path or an unknown flag is a usage error: exit 2, nothing converted or opened. With `1.txt` active and no arguments, the same exit 2 applies; there is no fallback to converting the current folder.
+- **Browser:** the OS default browser through shell open on Windows, `xdg-open` on Linux and `open` on macOS. The page is the same self-contained HTML with the same parser, toolbar and themes. The Windows GUI exe stays silent; Linux and macOS print error lines to stderr in view mode.
+- **Folder order and cap:** a single file is one tab. A folder converts and opens pages in sorted order (`collect_source_files` order), one browser open per file, capped at 10 tabs per run. Files past the cap are not converted and the run exits 1; the remaining inputs within the cap are still processed.
+- **View files:** never written in the source folder. Each page is written as `foton-view-<stem>-<pid>-<n>.html` in the executable folder; if that cannot be created, the same name is tried in the OS temp folder. The sanitized stem keeps ASCII letters and digits (case preserved), `-` and `_`; every other character becomes `-`, dash runs collapse, ends are trimmed, length caps at 40 characters and an empty result becomes `note`. Files are plain, not hidden.
+- **Lifetime:** the same converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then giving up silently for a later sweep. Files whose browser open failed are deleted immediately; if nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never chases, recreates or reports it. Cleanup never changes the exit code.
+- **Sweep:** every run, normal and view, sweeps leftover `foton-view-*.html` regular files older than 60 seconds from the executable folder and the OS temp folder, before conversion. It is non-recursive, skips symlinks and directories, is best-effort, and never touches fresh files or foreign files.
+- **Exit codes:** 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, or a folder was truncated by the 10-tab cap (remaining inputs still processed); 2 on a usage error. Normal-mode conversion and exit codes are unchanged.
 
 ### `--target` path rules
 
@@ -102,11 +117,16 @@ foton-md-html-converter-x64 --target C:\docs\ --kicker "Product Docs"
 
 # Mixed files and folders as bare paths (what drag-and-drop produces)
 foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme.txt"
+
+# View mode: open one file or one folder in the default browser, no HTML beside the source
+foton-md-html-converter-x64 --view C:\docs\notes.md
+foton-md-html-converter-x64 --view C:\docs
 ```
 
 ## 6. Output features
 
-- **Same-folder output** -- each `.html` file is written next to its source file (`.md` or `.txt`); there is no output-directory option.
+- **Same-folder output (normal mode)** -- each `.html` file is written next to its source file (`.md` or `.txt`); there is no output-directory option. View mode instead writes temporary `foton-view-<stem>-<pid>-<n>.html` files in the executable folder (or the OS temp folder when the view file cannot be created in the executable folder), opens them in the default browser and deletes them about 20 seconds after the last page opens; nothing is written in the source folder.
+- **View mode activation** -- `--view <path>`, or a plain `1.txt` beside the executable (presence only, content never read; the only config-like file, with no settings, config or state files). Exactly one path is accepted; folders open sorted pages up to 10 tabs per run, files past the cap are not converted and exit 1. Exit 0 when every input converted and opened, 1 on any conversion or open failure or the cap, 2 on a usage error. Leftover `foton-view-*.html` files older than 60 seconds in the executable folder and OS temp folder are swept best-effort on every run.
 - **Document title** -- a `#` heading that is the first non-empty line (after any front matter) becomes the `<title>` and the header `<h1>` and is removed from the body; without one the file stem is the tab title, except six hard-coded file names that carry their own titles (`title_for()` in `src/io/convert.rs`).
 - **Heading anchors** -- every heading carries an `id` slug computed GitHub-style from its source text (lowercase, punctuation dropped so `5.1` becomes `51`, spaces become hyphens), excluding the injected section number; repeated headings get `-1`, `-2` suffixes and an explicit `id`/`name` attribute in the source heading wins. In-page `href="#..."` contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.
 - **Lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup. Indented continuation lines belong to the item: a heading on the marker line (`- #### Title`), a paragraph or a fenced block after a blank line render inside the `<li>`, wrapped lines inside an item stay one paragraph, and blank lines between items keep one list.
@@ -158,8 +178,13 @@ v7 is implemented in Rust. Same behavior as the original Python script, modular 
 | `src/parser/markdown.rs` | Module 3 (md_to_html) | Markdown parser |
 | `src/parser/inline.rs` | Module 3 (inline, escape_html, plain_text) | Inline formatting and plain text for heading slugs |
 | `src/io/files.rs` | Module 3 (collect_source_files) | File discovery |
-| `src/io/convert.rs` | Module 3 (convert_file, title_for) | Conversion loop |
-| `src/main.rs` | Module 3 (main) | CLI entry point |
+| `src/io/convert.rs` | Module 3 (convert_file, title_for) | Conversion loop and page render |
+| `src/view/mod.rs` | - | View mode orchestration, 10-tab cap and TTL cleanup |
+| `src/view/name.rs` | - | View file stem sanitizer and name counter |
+| `src/view/sweep.rs` | - | Stale `foton-view-*.html` sweep |
+| `src/view/launch.rs` | - | Default-browser launch per OS |
+| `src/view/cleanup.rs` | - | View file deletion with bounded retry |
+| `src/main.rs` | Module 3 (main) | CLI entry point, `--view` and `1.txt` mode selection |
 
 ### Build targets
 
@@ -178,6 +203,7 @@ Run these from the `src` directory.
 - Rust port complete and functional
 - CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)
 - Conversion tested; output matches the original Python v7 behavior
+- View mode (`--view` or a plain `1.txt` beside the executable) opens pages in the default browser from temporary view files with 20 s cleanup and a stale-file sweep on every run
 - The ASCII diagram feature and the ` ```svg ` fence special case were removed;
   ` ```svg ` blocks render as plain escaped code blocks like any other language
 

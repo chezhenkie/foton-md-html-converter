@@ -669,14 +669,18 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <p>This little tool turns Markdown (<code>.md</code>) and plain text (<code>.txt</code>) files into</p>
 <p>finished HTML pages. Each page is a single self-contained file: the styling,</p>
 <p>the color themes, and the toolbar are all inside it. No settings files and no</p>
-<p>internet connection are needed; the Windows setup is optional. The generated</p>
-<p>page always appears in the same folder as the source file, right next to it.</p>
+<p>internet connection are needed; the Windows setup is optional. By default the</p>
+<p>generated page appears in the same folder as the source file, right next to</p>
+<p>it; view mode opens the page in your default browser instead and saves</p>
+<p>nothing beside the source. A plain <code>1.txt</code> beside the executable is the only</p>
+<p>config-like file; the converter checks only that it exists and never reads its</p>
+<p>content.</p>
 <h2 id="drag-and-drop-easiest-way"><span class="num">1</span>Drag and drop (easiest way)</h2>
 <div class="rule"></div>
 <p>Select one or more <code>.md</code> / <code>.txt</code> files, or entire folders, in File Explorer</p>
 <p>and drop them onto the converter executable.</p>
 <ul>
-<li>Every dropped file gets its own HTML page beside it.</li>
+<li>In normal mode, every dropped file gets its own HTML page beside it.</li>
 <li>A dropped folder converts every <code>.md</code> / <code>.txt</code> file inside it (that folder
 only, no subfolders).</li>
 <li>A bad item (wrong file type, missing file, empty folder) is skipped; the
@@ -685,27 +689,80 @@ macOS errors are printed to the terminal.</li>
 <li>The drag-and-drop mode cannot pass a kicker label; use the command line if
 you want one.</li>
 </ul>
+<p>Dropping one file or folder onto a copy of the exe that has a plain <code>1.txt</code></p>
+<p>beside it, or onto a shortcut that carries <code>--view</code>, uses view mode instead:</p>
+<p>the page opens in your default browser and no HTML is saved beside the source.</p>
+<p>View mode takes one path at a time, so drop one file or folder per run.</p>
 <h2 id="double-click"><span class="num">2</span>Double-click</h2>
 <div class="rule"></div>
 <p>Double-clicking the exe converts every <code>.md</code> and <code>.txt</code> file in the current</p>
 <p>folder, which Explorer sets to the folder holding the exe. Handy for keeping</p>
-<p>the exe in your documents folder and dropping fresh notes next to it.</p>
+<p>the exe in your documents folder and dropping fresh notes next to it. With</p>
+<p><code>1.txt</code> beside the exe, double-clicking starts view mode with no path, which</p>
+<p>is a usage error and exits 2 without converting anything.</p>
 <h2 id="command-line"><span class="num">3</span>Command line</h2>
 <div class="rule"></div>
 <p>The Windows builds are windowless GUI programs: they open no console and print</p>
 <p>nothing in any mode. The Linux and macOS builds are normal terminal tools and</p>
-<p>print progress and error lines. All set an exit code scripts can read: 0 when</p>
-<p>everything converted, 1 when a conversion failed and 2 on an argument error.</p>
-<pre><code>foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]</code></pre>
+<p>print progress and error lines in normal mode, and error lines only in view</p>
+<p>mode. All set an exit code scripts can read: 0 when</p>
+<p>everything converted (and, in view mode, opened), 1 when a conversion or</p>
+<p>browser open failed or a folder was cut at the 10-tab view limit, and 2 on an</p>
+<p>argument error.</p>
+<pre><code>foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]
+foton-md-html-converter-x64 --view &lt;path&gt;</code></pre>
 <table><thead><tr><th>Argument</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>PATH...</code></td><td>One or more files and/or folders to convert (same as drag-and-drop).</td></tr>
+<tr><td><code>PATH...</code></td><td>One or more files and/or folders to convert (same as drag-and-drop); in view mode, exactly one path.</td></tr>
 <tr><td><code>--target &lt;path&gt;</code></td><td>Convert one file or one folder. Cannot be combined with <code>PATH...</code>.</td></tr>
-<tr><td><code>--kicker &lt;text&gt;</code></td><td>Small label shown above the document body, e.g. <code>--kicker &quot;Product Docs&quot;</code>.</td></tr>
+<tr><td><code>--kicker &lt;text&gt;</code></td><td>Small label shown above the document body, e.g. <code>--kicker &quot;Product Docs&quot;</code>. Not accepted with <code>--view</code>.</td></tr>
+<tr><td><code>--view &lt;path&gt;</code></td><td>View mode: convert one file or one folder and open each page in the default browser, without writing HTML beside the source. Takes one path and nothing else.</td></tr>
 </tbody></table>
-<p>With no arguments at all, the current folder is converted. Examples:</p>
+<p>With no arguments at all (and no <code>1.txt</code> beside the exe), the current folder is</p>
+<p>converted. Examples:</p>
 <pre><code>foton-md-html-converter-x64 --target C:\docs\notes.md
 foton-md-html-converter-x64 --target C:\docs --kicker &quot;Manual&quot;
-foton-md-html-converter-x64 &quot;C:\a.md&quot; &quot;C:\b.txt&quot; &quot;C:\archive&quot;</code></pre>
+foton-md-html-converter-x64 &quot;C:\a.md&quot; &quot;C:\b.txt&quot; &quot;C:\archive&quot;
+foton-md-html-converter-x64 --view C:\docs\notes.md
+foton-md-html-converter-x64 --view C:\docs</code></pre>
+<h3 id="view-mode">View mode</h3>
+<p>View mode converts with the same page, toolbar and themes and opens each page</p>
+<p>in the OS default browser (Windows shell open, <code>xdg-open</code> on Linux, <code>open</code> on</p>
+<p>macOS). It never writes HTML into the source folder.</p>
+<ul>
+<li>Activation: <code>--view &lt;path&gt;</code>, or a plain <code>1.txt</code> beside the executable (then
+one path is still passed, without <code>--view</code>), or a drop onto a view-mode copy
+of the executable or a shortcut carrying <code>--view</code>. <code>1.txt</code> works by presence
+only; its content is never read. It is the only config-like file, and there
+are no settings, config or state files.</li>
+<li>Arguments: exactly one path, a <code>.md</code>/<code>.txt</code> file or a folder. <code>--view</code> with
+<code>--target</code>, <code>--kicker</code>, more than one path, no path or an unknown flag exits
+2 and converts nothing. With <code>1.txt</code> beside the executable and no arguments,
+the same exit 2 applies instead of converting the current folder.</li>
+<li>Folder pages: a single file opens one tab. A folder converts and opens pages
+in sorted order, one browser open per file, capped at 10 tabs per run; files
+past the cap are not converted and the run exits 1.</li>
+<li>View files: written as <code>foton-view-&lt;stem&gt;-&lt;pid&gt;-&lt;n&gt;.html</code> in the executable
+folder, or in the OS temp folder when the executable folder cannot be
+written. The stem keeps ASCII letters and digits (case preserved), <code>-</code> and
+<code>_</code>; other characters become <code>-</code>, dashes collapse, ends are trimmed, the
+length caps at 40 characters and an empty result becomes <code>note</code>. Files are
+plain, not hidden.</li>
+<li>Lifetime: the converter process stays alive for about 20 seconds after the
+last page opens, then deletes the view files it wrote, retrying briefly if a
+file is locked and then leaving it for a later sweep. Files whose browser
+open failed are deleted at once; if nothing opened, nothing waits. Moving,
+renaming, dragging out or deleting a view file during the wait is fine: the
+converter treats its original path as already gone and never recreates,
+chases or reports it. Cleanup never changes the exit code.</li>
+<li>Sweep: every run, normal or view, removes leftover <code>foton-view-*.html</code>
+regular files older than 60 seconds from the executable folder and the OS
+temp folder, in those folders only, skipping symlinks and folders. Fresh
+view files and other files are never touched.</li>
+<li>Exit codes: 0 when every input converted and every browser open succeeded;
+1 when any conversion or open failed, or a folder was cut at the 10-tab cap
+(remaining inputs are still processed); 2 on a usage error. Normal mode is
+unchanged.</li>
+</ul>
 <h2 id="the-page-it-produces"><span class="num">4</span>The page it produces</h2>
 <div class="rule"></div>
 <p>Open the generated <code>.html</code> file in any browser. A <code>#</code> heading that is the</p>
@@ -775,8 +832,13 @@ nest inside their parent item and keep their indented headings, paragraphs
 and code inside the item; blank lines between items keep one list), quotes,
 task checkboxes, backslash escapes, common named and numeric character references, and fenced or
 4-space indented code blocks (the fence language is escaped; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> links render as plain text).</li>
-<li>Output never overwrites anything except the <code>.html</code> file with the same name
-as its source.</li>
+<li>In normal mode, output never overwrites anything except the <code>.html</code> file
+with the same name as its source. View mode writes fresh temporary view
+files and never overwrites an existing file.</li>
+<li>View mode takes one path per run, opens at most 10 tabs from a folder, and
+keeps the converter process alive for about 20 seconds after the last page
+opens before deleting its view files; files left by a killed run are removed
+by a later run&#39;s sweep once they are older than 60 seconds.</li>
 <li>Pages are independent. A file converted later joins an existing folder
 without touching the rest; link it from the index or from another page and
 that link carries the theme state plus boldness and size. A page converted

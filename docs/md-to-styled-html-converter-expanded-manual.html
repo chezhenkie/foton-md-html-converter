@@ -667,7 +667,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
   </header>
   <main>
 <div class="callout"><p>Tool: <code>foton-md-html-converter-x64</code>
-Converts Markdown/text files into styled, self-contained HTML pages <strong>in the same folder as each source</strong>.</p></div>
+Converts Markdown/text files into styled, self-contained HTML pages <strong>in the same folder as each source</strong>, or opens them in the default browser in view mode without saving beside the source.</p></div>
 <h2 id="1-overview"><span class="num">1</span>1. Overview</h2>
 <div class="rule"></div>
 <p>A Rust CLI that reads Markdown (<code>.md</code>) or plain text (<code>.txt</code>) and writes a styled HTML page for each source. Each output page is fully self-contained (all CSS and JS inlined, no external dependencies) and embeds the <strong>toolbar + theme engine</strong> from <code>html-style-css-specsheet.md</code>:</p>
@@ -679,26 +679,40 @@ Converts Markdown/text files into styled, self-contained HTML pages <strong>in t
 </ul>
 <p>Pages open in <strong>the OS mode, sans-serif type and the default theme names</strong> (harbor for dark, vercel for light); readers can adjust color, font, brightness, saturation, boldness and size via the toolbar. Boldness and size travel in the theme query and local links.</p>
 <div class="callout"><p><strong>v7 is the only current converter.</strong> v6 (old 3-toggle system) and earlier versions are obsolete.</p></div>
-<h3 id="hard-rule-same-folder-output">hard rule: same-folder output</h3>
-<p>Every generated <code>.html</code> file <strong>always</strong> lands in the same directory as its source file. There is <strong>no output-directory concept</strong> in v7 -- no separate or overridable output folder exists, so this rule cannot be violated. Point the script at a file or a folder, and the HTML appears right next to the sources.</p>
+<h3 id="hard-rule-output-placement">hard rule: output placement</h3>
+<p>In normal mode every generated <code>.html</code> file <strong>always</strong> lands in the same directory as its source file. There is <strong>no output-directory concept</strong> in v7 -- no separate or overridable output folder exists. Point the script at a file or a folder, and the HTML appears right next to the sources. View mode (<code>--view &lt;path&gt;</code>, or a plain <code>1.txt</code> beside the executable) is the one exception: it never writes beside the source, instead writing temporary <code>foton-view-&lt;stem&gt;-&lt;pid&gt;-&lt;n&gt;.html</code> files in the executable folder (falling back to the OS temp folder), opening them in the default browser and deleting them after about 20 seconds.</p>
 <h2 id="2-usage"><span class="num">2</span>2. Usage</h2>
 <div class="rule"></div>
-<pre><code class="language-bash">foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]</code></pre>
-<p>All arguments are optional.</p>
+<pre><code class="language-bash">foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]
+foton-md-html-converter-x64 --view &lt;path&gt;</code></pre>
+<p>In normal mode all arguments are optional; view mode takes exactly one path.</p>
 <table><thead><tr><th>Argument</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>--target &lt;path&gt;</code></td><td><em>(current directory)</em></td><td>Path to a single <code>.md</code>/<code>.txt</code> file <strong>or</strong> a directory to convert. Trailing slashes are ignored. When absent, every <code>.md</code> and <code>.txt</code> in the current directory is converted.</td></tr>
-<tr><td><code>--kicker &lt;text&gt;</code></td><td><em>(empty)</em></td><td>Small uppercase label shown above the body on every content page (e.g. &quot;REST API&quot;, &quot;Knowledge Base&quot;). Omitted if empty.</td></tr>
-<tr><td><code>PATH...</code></td><td><em>(none)</em></td><td>One or more files and/or folders to convert, as bare paths. This is what Windows drag-and-drop onto the exe produces. Cannot be combined with <code>--target</code>.</td></tr>
+<tr><td><code>--kicker &lt;text&gt;</code></td><td><em>(empty)</em></td><td>Small uppercase label shown above the body on every content page (e.g. &quot;REST API&quot;, &quot;Knowledge Base&quot;). Omitted if empty. Not accepted with <code>--view</code>.</td></tr>
+<tr><td><code>--view &lt;path&gt;</code></td><td><em>(off)</em></td><td>View mode: one <code>.md</code>/<code>.txt</code> file or one folder, converted and opened in the default browser without writing HTML beside the source.</td></tr>
+<tr><td><code>PATH...</code></td><td><em>(none)</em></td><td>One or more files and/or folders to convert, as bare paths. This is what Windows drag-and-drop onto the exe produces. Cannot be combined with <code>--target</code>; view mode takes exactly one path.</td></tr>
 </tbody></table>
-<p><strong>Output goes into the same folder as the source files.</strong> There are no hardcoded paths and no output-directory argument.</p>
-<p><strong>No console output on Windows.</strong> The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux and macOS builds print progress and error lines like normal terminal tools. On every platform success and failure are signalled through the exit code (0 = all converted, 1 = at least one conversion failure, 2 = argument error) and by the appearance of the <code>.html</code> files themselves.</p>
+<p><strong>Normal mode writes each <code>.html</code> beside its source file.</strong> There are no hardcoded paths and no output-directory argument. View mode writes temporary <code>foton-view-*.html</code> files in the executable folder (or the OS temp folder) and deletes them after the browser view; see section 3.</p>
+<p><strong>No console output on Windows.</strong> The Windows release exe is a GUI program: launching it opens no console window and it prints nothing, in any mode. The Linux and macOS builds print progress and error lines like normal terminal tools in normal mode, and error lines only in view mode. On every platform success and failure are signalled through the exit code (0 = all converted and, in view mode, opened; 1 = at least one conversion or browser-open failure, or a folder cut at the 10-tab view limit; 2 = argument error) and, in normal mode, by the appearance of the <code>.html</code> files themselves.</p>
 <h2 id="3-flags"><span class="num">3</span>3. Flags</h2>
 <div class="rule"></div>
 <table><thead><tr><th>Flag</th><th>Type</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>--target &lt;path&gt;</code></td><td>optional</td><td>Path to a single <code>.md</code>/<code>.txt</code> file <strong>or</strong> a directory. A directory (trailing slash optional) converts every <code>.md</code> and <code>.txt</code> inside it. Default: convert every <code>.md</code> and <code>.txt</code> in the current working directory.</td></tr>
-<tr><td><code>--kicker &lt;text&gt;</code></td><td>optional</td><td>Kicker text shown above the body on each page. Omitted if empty.</td></tr>
-<tr><td><code>PATH...</code></td><td>optional</td><td>Files and/or folders to convert (drag-and-drop). Files are validated for <code>.md</code>/<code>.txt</code>; directories are scanned like <code>--target</code>.</td></tr>
+<tr><td><code>--kicker &lt;text&gt;</code></td><td>optional</td><td>Kicker text shown above the body on each page. Omitted if empty. Not accepted with <code>--view</code>.</td></tr>
+<tr><td><code>--view &lt;path&gt;</code></td><td>optional</td><td>View mode: convert one <code>.md</code>/<code>.txt</code> file or one folder and open each page in the default browser, saving no HTML beside the source. Takes exactly one path and cannot be combined with <code>--target</code>, <code>--kicker</code>, extra paths or unknown flags.</td></tr>
+<tr><td><code>PATH...</code></td><td>optional</td><td>Files and/or folders to convert (drag-and-drop). Files are validated for <code>.md</code>/<code>.txt</code>; directories are scanned like <code>--target</code>. Single path in view mode.</td></tr>
 </tbody></table>
+<h3 id="view-mode-rules">View mode rules</h3>
+<p>View mode is active with <code>--view &lt;path&gt;</code>, or with no flag when a plain <code>1.txt</code> file sits beside the executable. <code>1.txt</code> works by presence only; its content is never read. It is the only config-like file: there are no settings, config or state files. Dropping onto a view-mode exe copy (exe plus <code>1.txt</code> in its folder) or onto a shortcut carrying <code>--view</code> uses view mode and accepts one dropped path per run.</p>
+<ul>
+<li><strong>Arguments:</strong> exactly one positional path, a <code>.md</code>/<code>.txt</code> file or a folder. <code>--view</code> with <code>--target</code>, <code>--kicker</code>, more than one path, no path or an unknown flag is a usage error: exit 2, nothing converted or opened. With <code>1.txt</code> active and no arguments, the same exit 2 applies; there is no fallback to converting the current folder.</li>
+<li><strong>Browser:</strong> the OS default browser through shell open on Windows, <code>xdg-open</code> on Linux and <code>open</code> on macOS. The page is the same self-contained HTML with the same parser, toolbar and themes. The Windows GUI exe stays silent; Linux and macOS print error lines to stderr in view mode.</li>
+<li><strong>Folder order and cap:</strong> a single file is one tab. A folder converts and opens pages in sorted order (<code>collect_source_files</code> order), one browser open per file, capped at 10 tabs per run. Files past the cap are not converted and the run exits 1; the remaining inputs within the cap are still processed.</li>
+<li><strong>View files:</strong> never written in the source folder. Each page is written as <code>foton-view-&lt;stem&gt;-&lt;pid&gt;-&lt;n&gt;.html</code> in the executable folder; if that cannot be created, the same name is tried in the OS temp folder. The sanitized stem keeps ASCII letters and digits (case preserved), <code>-</code> and <code>_</code>; every other character becomes <code>-</code>, dash runs collapse, ends are trimmed, length caps at 40 characters and an empty result becomes <code>note</code>. Files are plain, not hidden.</li>
+<li><strong>Lifetime:</strong> the same converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then giving up silently for a later sweep. Files whose browser open failed are deleted immediately; if nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never chases, recreates or reports it. Cleanup never changes the exit code.</li>
+<li><strong>Sweep:</strong> every run, normal and view, sweeps leftover <code>foton-view-*.html</code> regular files older than 60 seconds from the executable folder and the OS temp folder, before conversion. It is non-recursive, skips symlinks and directories, is best-effort, and never touches fresh files or foreign files.</li>
+<li><strong>Exit codes:</strong> 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, or a folder was truncated by the 10-tab cap (remaining inputs still processed); 2 on a usage error. Normal-mode conversion and exit codes are unchanged.</li>
+</ul>
 <h3 id="--target-path-rules"><code>--target</code> path rules</h3>
 <p><code>--target</code> accepts either a <strong>file</strong> or a <strong>folder</strong>:</p>
 <ul>
@@ -751,11 +765,16 @@ foton-md-html-converter-x64 --target c:\docs
 foton-md-html-converter-x64 --target C:\docs\ --kicker &quot;Product Docs&quot;
 
 # Mixed files and folders as bare paths (what drag-and-drop produces)
-foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&quot; &quot;C:\misc\readme.txt&quot;</code></pre>
+foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&quot; &quot;C:\misc\readme.txt&quot;
+
+# View mode: open one file or one folder in the default browser, no HTML beside the source
+foton-md-html-converter-x64 --view C:\docs\notes.md
+foton-md-html-converter-x64 --view C:\docs</code></pre>
 <h2 id="6-output-features"><span class="num">6</span>6. Output features</h2>
 <div class="rule"></div>
 <ul>
-<li><strong>Same-folder output</strong> -- each <code>.html</code> file is written next to its source file (<code>.md</code> or <code>.txt</code>); there is no output-directory option.</li>
+<li><strong>Same-folder output (normal mode)</strong> -- each <code>.html</code> file is written next to its source file (<code>.md</code> or <code>.txt</code>); there is no output-directory option. View mode instead writes temporary <code>foton-view-&lt;stem&gt;-&lt;pid&gt;-&lt;n&gt;.html</code> files in the executable folder (or the OS temp folder when the view file cannot be created in the executable folder), opens them in the default browser and deletes them about 20 seconds after the last page opens; nothing is written in the source folder.</li>
+<li><strong>View mode activation</strong> -- <code>--view &lt;path&gt;</code>, or a plain <code>1.txt</code> beside the executable (presence only, content never read; the only config-like file, with no settings, config or state files). Exactly one path is accepted; folders open sorted pages up to 10 tabs per run, files past the cap are not converted and exit 1. Exit 0 when every input converted and opened, 1 on any conversion or open failure or the cap, 2 on a usage error. Leftover <code>foton-view-*.html</code> files older than 60 seconds in the executable folder and OS temp folder are swept best-effort on every run.</li>
 <li><strong>Document title</strong> -- a <code>#</code> heading that is the first non-empty line (after any front matter) becomes the <code>&lt;title&gt;</code> and the header <code>&lt;h1&gt;</code> and is removed from the body; without one the file stem is the tab title, except six hard-coded file names that carry their own titles (<code>title_for()</code> in <code>src/io/convert.rs</code>).</li>
 <li><strong>Heading anchors</strong> -- every heading carries an <code>id</code> slug computed GitHub-style from its source text (lowercase, punctuation dropped so <code>5.1</code> becomes <code>51</code>, spaces become hyphens), excluding the injected section number; repeated headings get <code>-1</code>, <code>-2</code> suffixes and an explicit <code>id</code>/<code>name</code> attribute in the source heading wins. In-page <code>href=&quot;#...&quot;</code> contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.</li>
 <li><strong>Lists</strong> -- indented items render as a nested list inside their parent item; flat lists keep their previous markup. Indented continuation lines belong to the item: a heading on the marker line (<code>- #### Title</code>), a paragraph or a fenced block after a blank line render inside the <code>&lt;li&gt;</code>, wrapped lines inside an item stay one paragraph, and blank lines between items keep one list.</li>
@@ -801,8 +820,13 @@ foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&q
 <tr><td><code>src/parser/markdown.rs</code></td><td>Module 3 (md_to_html)</td><td>Markdown parser</td></tr>
 <tr><td><code>src/parser/inline.rs</code></td><td>Module 3 (inline, escape_html, plain_text)</td><td>Inline formatting and plain text for heading slugs</td></tr>
 <tr><td><code>src/io/files.rs</code></td><td>Module 3 (collect_source_files)</td><td>File discovery</td></tr>
-<tr><td><code>src/io/convert.rs</code></td><td>Module 3 (convert_file, title_for)</td><td>Conversion loop</td></tr>
-<tr><td><code>src/main.rs</code></td><td>Module 3 (main)</td><td>CLI entry point</td></tr>
+<tr><td><code>src/io/convert.rs</code></td><td>Module 3 (convert_file, title_for)</td><td>Conversion loop and page render</td></tr>
+<tr><td><code>src/view/mod.rs</code></td><td>-</td><td>View mode orchestration, 10-tab cap and TTL cleanup</td></tr>
+<tr><td><code>src/view/name.rs</code></td><td>-</td><td>View file stem sanitizer and name counter</td></tr>
+<tr><td><code>src/view/sweep.rs</code></td><td>-</td><td>Stale <code>foton-view-*.html</code> sweep</td></tr>
+<tr><td><code>src/view/launch.rs</code></td><td>-</td><td>Default-browser launch per OS</td></tr>
+<tr><td><code>src/view/cleanup.rs</code></td><td>-</td><td>View file deletion with bounded retry</td></tr>
+<tr><td><code>src/main.rs</code></td><td>Module 3 (main)</td><td>CLI entry point, <code>--view</code> and <code>1.txt</code> mode selection</td></tr>
 </tbody></table>
 <h3 id="build-targets">Build targets</h3>
 <p>Run these from the <code>src</code> directory.</p>
@@ -818,6 +842,7 @@ foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&q
 <li>Rust port complete and functional</li>
 <li>CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)</li>
 <li>Conversion tested; output matches the original Python v7 behavior</li>
+<li>View mode (<code>--view</code> or a plain <code>1.txt</code> beside the executable) opens pages in the default browser from temporary view files with 20 s cleanup and a stale-file sweep on every run</li>
 <li>The ASCII diagram feature and the <code>```svg</code> fence special case were removed;
 <code>```svg</code> blocks render as plain escaped code blocks like any other language</li>
 </ul>

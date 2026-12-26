@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.11.0]
+
+### Added
+
+- View mode: `--view <path>` opens one converted `.md`/`.txt` file or one
+  folder in the OS default browser (shell open on Windows, `xdg-open` on Linux,
+  `open` on macOS) without writing HTML beside the source. A plain `1.txt` next
+  to the executable turns view mode on by default; its content is never read,
+  and it is the only config-like file (no settings, config or state files).
+- View files are written as `foton-view-<stem>-<pid>-<n>.html` in the
+  executable folder, or the OS temp folder when the executable folder cannot
+  be written, with the source stem sanitized to ASCII letters, digits, `-` and
+  `_` (40 characters max, `note` when empty). The converter process stays
+  alive for about 20 seconds after the last page opens, then deletes the view
+  files it wrote; files whose open failed are deleted at once, a moved or
+  deleted view file is left alone, and cleanup never changes the exit code.
+- Leftover `foton-view-*.html` regular files older than 60 seconds in the
+  executable folder and OS temp folder are swept on every run, normal or view,
+  one folder level deep and best-effort; fresh and foreign files stay.
+- View mode rules: one positional path only, so `--view` with `--target`,
+  `--kicker`, extra paths, no path or unknown flags exits 2, and `1.txt` with
+  no arguments is the same usage error with no current-folder fallback. A
+  folder opens pages in sorted order, one open per file, capped at 10 tabs per
+  run; files past the cap are not converted and the run exits 1. Exit 0 when
+  every input converts and opens, 1 on any conversion or open failure or the
+  cap, 2 on a usage error. Dropping onto a view-mode executable copy (with
+  `1.txt` beside it) or a shortcut carrying `--view` uses view mode.
+
 ## [1.10.3]
 
 ### Added
