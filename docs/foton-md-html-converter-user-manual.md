@@ -116,7 +116,7 @@ typography print as selected. To print a white sheet with black ink, pick
   strikethrough, code, links, images, autolinks, tables, lists (indented items
   nest inside their parent item and keep their indented headings, paragraphs
   and code inside the item; blank lines between items keep one list), quotes,
-  task checkboxes, backslash escapes, character references, and fenced or
+  task checkboxes, backslash escapes, common named and numeric character references, and fenced or
   4-space indented code blocks (the fence language is escaped; `javascript:`, `data:` and `vbscript:` links render as plain text).
 - Output never overwrites anything except the `.html` file with the same name
   as its source.

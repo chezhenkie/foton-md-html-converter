@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [1.10.3]
 
+### Added
+
+- Inline parsing: underscore emphasis and strong (`_em_`, `__strong__`) with
+  word boundaries, strikethrough (`~~x~~`, `~x~`), backslash escapes,
+  common named and numeric character references decoded in prose,
+  multi-backtick code spans, formatting and links wrapping code spans, images
+  and linked images, angle autolinks, link titles, and one level of balanced
+  parentheses in URLs.
+- Headings: setext headings (`===` and `---` underlines) are supported.
+- Code blocks: tilde fences, the first word of the info string as the language
+  class, and 4-space indented blocks.
+- Lists: `+` bullets, `1)` ordered markers, `<ol start>` from the first number,
+  `- [ ]` / `- [x]` task checkboxes.
+- Tables: alignment markers set `align`, escaped `\|` stays in its cell, and
+  outer pipes are optional.
+
 ### Fixed
 
 - List items with block content: a heading on the marker line (`- #### Title`),
@@ -11,24 +27,24 @@ All notable changes to this project are documented in this file. The format foll
   the `<li>` instead of printing the markers raw or splitting the list; blank
   lines between items keep one list, wrapped lines inside an item form one
   paragraph, and indented nested lists no longer drop later items.
-- Inline parsing: underscore emphasis and strong (`_em_`, `__strong__`) with
-  word boundaries, strikethrough (`~~x~~`, `~x~`), backslash escapes,
-  character references decoded in prose, multi-backtick code spans, formatting
-  and links wrapping code spans, images and linked images, angle autolinks,
-  link titles, and balanced parentheses in URLs.
-- Headings: closing ATX `#` markers are stripped from text and slug; setext
-  headings (`===` and `---` underlines) are supported.
-- Code blocks: tilde fences, matching closing character and length, the first
-  word of the info string as the language class, and 4-space indented blocks.
-- Lists: `+` bullets, `1)` ordered markers, `<ol start>` from the first number,
-  `- [ ]` / `- [x]` task checkboxes, marker changes starting a new list, and
-  lazy continuation lines staying in the item.
-- Tables: alignment markers set `align`, escaped `\|` stays in its cell, and
-  outer pipes are optional.
+- Headings: closing ATX `#` markers are stripped from text and slug; explicit
+  anchor attributes inside inline code are ignored, and slugs strip underscore
+  emphasis and follow multi-backtick code spans.
+- Inline formatting: angle autolinks never rewrite generated link or image
+  attributes and stay literal inside a link label; private-use characters and
+  character references no longer collide with internal placeholders; long
+  lines no longer hit quadratic underscore or plain-text scans.
+- Code blocks: closing fences match the opening character and must be at least
+  as long as the opening fence; CRLF fenced code keeps no carriage returns.
+- Lists: marker changes start a new list and lazy continuation lines stay in
+  the item; escaped brackets and character references no longer become task
+  checkboxes.
+- Tables: `\\|` keeps the escaped backslash before the cell delimiter.
 - Blockquotes: consecutive `>` lines form one callout, with blank `>` lines
   separating paragraphs.
-- Front matter: a leading `---` with no YAML key before the closing fence is
-  treated as a horizontal rule instead of swallowing the content.
+- Front matter: every line between the fences must be YAML-shaped with at least
+  one `key:` line, so a leading `---` around `https://...` or prose is a
+  horizontal rule instead of swallowing the content.
 
 ## [1.10.2]
 

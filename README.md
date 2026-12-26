@@ -170,18 +170,18 @@ The Windows builds open no console and print nothing. The Linux and macOS builds
 | `**bold**`, `*italic*`, `***both***`, `__bold__`, `_italic_`, `___both___` | `<strong>`, `<em>`, combined; underscore emphasis respects word boundaries, so snake_case stays literal |
 | `~~strike~~`, `~strike~` | `<del>` |
 | `` `code` ``, ```` ``code with ` tick`` ```` | Inline `<code>`; longer backtick runs wrap code that contains backticks |
-| Fenced block (```` ``` ```` or `~~~`), optional language tag; or a 4-space indented block | Escaped code in `<pre><code>`, first language word kept as an escaped class; closing fences match the opening character and length |
-| `[text](url)`, `[text](url "title")` | Link; balanced parentheses in URLs and titles work; `javascript:`, `data:` and `vbscript:` URLs render as plain text; code spans and formatting work inside the label |
+| Fenced block (```` ``` ```` or `~~~`), optional language tag; or a 4-space indented block | Escaped code in `<pre><code>`, first language word kept as an escaped class; closing fences match the opening character and are at least as long |
+| `[text](url)`, `[text](url "title")` | Link; one level of balanced parentheses in URLs works; titles in double or single quotes; `javascript:`, `data:` and `vbscript:` URLs render as plain text; code spans and formatting work inside the label |
 | `![alt](url)`, `[![alt](img)](target)` | Image, scaled to the content width; linked images wrap the image in the link; scriptable image URLs render as alt text |
 | `<https://example.com>`, `<user@example.com>` | Autolinks |
 | `\*`, `\_`, `` \` `` and other `\` + punctuation | Escaped punctuation renders literally |
-| `&amp;`, `&mdash;`, `&#169;` and other character references | Decoded in prose; code spans keep them literal |
+| `&amp;`, `&mdash;`, `&#169;` and other common named or numeric character references | Decoded in prose; code spans keep them literal |
 | `\| ... \|`, with or without outer pipes | Table; alignment markers (`:---`, `:---:`, `---:`) set `align`; escaped `\|` stays in its cell; a leading separator row is skipped and the next row is the header, later separator rows are dropped |
 | `- item`, `* item`, `+ item`, `1. item`, `1) item` | Unordered or ordered list; the first number sets `<ol start>`; indented items nest inside the parent item, and headings, paragraphs, code blocks and tables indented under an item render inside its `<li>`; blank lines between items keep one list |
 | `- [ ] item`, `- [x] item` | Task list checkbox |
 | `> text` | Callout box |
 | `---`, `***`, `___` | Horizontal rule, consumed |
-| `--- ... ---` at the start | YAML front matter, skipped; `lede:` becomes the lede; a leading BOM is ignored and CRLF input behaves like LF |
+| `--- ... ---` at the start | YAML front matter (at least one `key:` line), skipped; `lede:` becomes the lede; a leading BOM is ignored and CRLF input behaves like LF |
 
 ## Files
 
@@ -219,6 +219,7 @@ The suite covers the parser, escaping, page assembly, toolbar controls, the back
 - One folder level is scanned; subfolders are ignored.
 - A top-level paragraph is one source line. Hard-wrapped top-level text becomes a series of paragraphs; wrapped lines inside a list item stay one paragraph.
 - Reference links, footnotes, bare-URL autolinking and raw HTML pass-through are outside the parser; raw HTML is escaped.
+- Only common named character references and numeric references decode; other named references stay literal.
 - Fenced blocks render as escaped code; there is no diagram rendering.
 - Settings are per view: font, brightness and saturation reset on reload, while mode, both theme names, boldness and size travel in the address and local links; invalid query values are ignored. The page stores nothing.
 - Prebuilt files cover Windows x86_64 and ARM64, Linux x86_64 and ARM64, and macOS Apple Silicon. There is no macOS Intel or 32-bit build.

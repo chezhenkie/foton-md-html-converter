@@ -20,9 +20,18 @@ fn is_front_matter_open(line: &str) -> bool {
     line.strip_suffix('\r').unwrap_or(line) == "---"
 }
 
+// Normalize CRLF input: line content never carries the trailing carriage
+// return, so fences and table cells behave exactly like LF input.
+fn split_lines(md: &str) -> Vec<&str> {
+    md.split('\n')
+        .map(|line| line.strip_suffix('\r').unwrap_or(line))
+        .collect()
+}
+
 // Front matter needs an opening and closing fence and at least one YAML key
-// line between them; otherwise a document that opens with a horizontal rule
-// would lose everything up to the next rule.
+// line between them; every line between the fences must be YAML-shaped (blank,
+// comment, indented, list item or a key with a space or end after the colon),
+// otherwise a document that opens with a horizontal rule would lose content.
 fn front_matter_end(lines: &[&str]) -> Option<usize> {
     if !lines.first().is_some_and(|line| is_front_matter_open(line)) {
         return None;
@@ -33,16 +42,28 @@ fn front_matter_end(lines: &[&str]) -> Option<usize> {
         if trimmed == "---" {
             return has_key.then_some(index);
         }
-        if let Some((key, _)) = trimmed.split_once(':') {
-            let key = key.trim();
-            if !key.is_empty()
-                && key
-                    .chars()
-                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
-            {
-                has_key = true;
-            }
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
         }
+        if line.starts_with(' ') || line.starts_with('\t') {
+            continue;
+        }
+        if trimmed == "-" || trimmed.starts_with("- ") {
+            continue;
+        }
+        let (key, value) = trimmed.split_once(':')?;
+        let key = key.trim();
+        if key.is_empty()
+            || !key
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+        {
+            return None;
+        }
+        if !(value.is_empty() || value.starts_with(' ') || value.starts_with('\t')) {
+            return None;
+        }
+        has_key = true;
     }
     None
 }
@@ -89,10 +110,61 @@ fn slugify(plain: &str) -> String {
     out
 }
 
+// Remove inline code spans before looking for an explicit anchor attribute:
+// `<a id="x">` inside backticks is code text, not an anchor.
+fn without_code_spans(raw: &str) -> String {
+    let chars: Vec<char> = raw.chars().collect();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '\\' && i + 1 < chars.len() {
+            out.push(chars[i]);
+            out.push(chars[i + 1]);
+            i += 2;
+            continue;
+        }
+        if chars[i] == '`' {
+            let mut run = 1;
+            while i + run < chars.len() && chars[i + run] == '`' {
+                run += 1;
+            }
+            let mut j = i + run;
+            let mut close = None;
+            while j < chars.len() {
+                if chars[j] == '`' {
+                    let mut close_run = 1;
+                    while j + close_run < chars.len() && chars[j + close_run] == '`' {
+                        close_run += 1;
+                    }
+                    if close_run == run {
+                        close = Some(j);
+                        break;
+                    }
+                    j += close_run;
+                } else {
+                    j += 1;
+                }
+            }
+            if let Some(close) = close {
+                i = close + run;
+                continue;
+            }
+            for _ in 0..run {
+                out.push('`');
+            }
+            i += run;
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
 // The id for a heading: an explicit id or name attribute in the source
 // heading wins, otherwise the GitHub slug of its plain text.
 pub fn heading_anchor(raw: &str) -> String {
-    if let Some(caps) = ANCHOR_ATTR_RE.captures(raw) {
+    if let Some(caps) = ANCHOR_ATTR_RE.captures(&without_code_spans(raw)) {
         return caps[1].to_string();
     }
     let slug = slugify(&plain_text(raw.trim()));
@@ -250,21 +322,22 @@ fn task_checkbox(text: &str) -> Option<(bool, &str)> {
     None
 }
 
-fn render_list_item(blocks: &[Block]) -> String {
+fn render_list_item(blocks: &[Block], task: Option<bool>) -> String {
     let mut out = String::from("<li>");
+    if let Some(checked) = task {
+        out.push_str(if checked {
+            "<input type=\"checkbox\" checked disabled>"
+        } else {
+            "<input type=\"checkbox\" disabled>"
+        });
+    }
     if let Some((first, rest)) = blocks.split_first() {
         match first {
             Block::Paragraph(text) => {
-                if let Some((checked, rest)) = task_checkbox(text) {
-                    out.push_str(if checked {
-                        "<input type=\"checkbox\" checked disabled>"
-                    } else {
-                        "<input type=\"checkbox\" disabled>"
-                    });
-                    out.push_str(rest);
-                } else {
-                    out.push_str(text);
+                if task.is_some() && !text.is_empty() {
+                    out.push(' ');
                 }
+                out.push_str(text);
             }
             Block::Html(html) => out.push_str(html),
         }
@@ -361,14 +434,18 @@ fn render_list(lines: &[&str], start: usize, used_ids: &mut HashSet<String>) -> 
             j += 1;
         }
 
+        // A task checkbox is source syntax on the marker line, never bracket
+        // text that came from escapes or character references.
+        let task = task_checkbox(item.content);
+        let first_content = task.map(|(_, rest)| rest).unwrap_or(item.content);
         let mut item_lines: Vec<&str> = Vec::with_capacity(continuation.len() + 1);
-        item_lines.push(item.content);
+        item_lines.push(first_content);
         for line in &continuation {
             item_lines.push(line.as_str());
         }
         let mut item_sections = 0u32;
         let blocks = parse_blocks(&item_lines, used_ids, false, true, &mut item_sections);
-        let li = render_list_item(&blocks);
+        let li = render_list_item(&blocks, task.map(|(checked, _)| checked));
         if runs.last().is_none_or(|(ordered, marker, _, _)| {
             *ordered != item.ordered || *marker != item.marker
         }) {
@@ -413,10 +490,33 @@ fn split_table_cells(line: &str) -> Vec<String> {
     let mut ended_with_pipe = false;
     while i < chars.len() {
         let ch = chars[i];
-        if ch == '\\' && chars.get(i + 1) == Some(&'|') {
-            current.push('|');
-            i += 2;
+        if ch == '\\' {
+            let mut run = 1;
+            while chars.get(i + run) == Some(&'\\') {
+                run += 1;
+            }
+            if chars.get(i + run) == Some(&'|') {
+                if run % 2 == 1 {
+                    for _ in 0..run - 1 {
+                        current.push('\\');
+                    }
+                    current.push('|');
+                    ended_with_pipe = false;
+                    i += run + 1;
+                    continue;
+                }
+                for _ in 0..run {
+                    current.push('\\');
+                }
+                ended_with_pipe = false;
+                i += run;
+                continue;
+            }
+            for _ in 0..run {
+                current.push('\\');
+            }
             ended_with_pipe = false;
+            i += run;
             continue;
         }
         if ch == '|' {
@@ -488,7 +588,7 @@ fn render_code_block(code_buf: &[&str], code_lang: &str) -> String {
 // is not rendered twice.
 pub fn split_title(md: &str) -> (Option<String>, String) {
     let md = strip_bom(md);
-    let mut lines: Vec<&str> = md.split('\n').collect();
+    let mut lines = split_lines(md);
     let mut i = front_matter_end(&lines).map(|end| end + 1).unwrap_or(0);
     while i < lines.len() && lines[i].trim().is_empty() {
         i += 1;
@@ -509,7 +609,7 @@ pub fn split_title(md: &str) -> (Option<String>, String) {
 
 pub fn extract_lede(md: &str) -> Option<String> {
     let md = strip_bom(md);
-    let lines: Vec<&str> = md.split('\n').collect();
+    let lines = split_lines(md);
     let end = front_matter_end(&lines)?;
     for line in lines.iter().take(end).skip(1) {
         let line = line.trim();
@@ -528,7 +628,7 @@ pub fn md_to_html(md: &str) -> String {
 // title h1) so body headings never reuse one.
 pub fn md_to_html_with_used_ids(md: &str, used_ids: &mut HashSet<String>) -> String {
     let md = strip_bom(md);
-    let lines: Vec<&str> = md.split('\n').collect();
+    let lines = split_lines(md);
     let start = front_matter_end(&lines).map(|end| end + 1).unwrap_or(0);
 
     let mut section_num = 0u32;
@@ -1338,5 +1438,60 @@ mod tests {
             md_to_html(input),
             "<ul>\n<li>example\n<pre><code class=\"language-python\">x = 1</code></pre>\n</li>\n</ul>"
         );
+    }
+
+    #[test]
+    fn front_matter_needs_yaml_shaped_lines() {
+        let input = "---\nhttps://example.com\n---\nBody\n";
+        assert_eq!(
+            md_to_html(input),
+            "<h2 id=\"httpsexamplecom\"><span class=\"num\">1</span>https://example.com</h2>\n<div class=\"rule\"></div>\n<p>Body</p>"
+        );
+        assert_eq!(split_title(input).0, None);
+        assert_eq!(extract_lede(input), None);
+
+        let prose = "---\nplain line\ntitle: Test\n---\nBody\n";
+        assert!(md_to_html(prose).starts_with("<p>plain line</p>"));
+
+        let valid = "---\n# comment\ntags:\n  - one\nlede: Hi\n---\nBody\n";
+        assert_eq!(extract_lede(valid), Some("Hi".to_string()));
+        assert_eq!(md_to_html(valid), "<p>Body</p>");
+    }
+
+    #[test]
+    fn crlf_fenced_code_has_no_carriage_returns() {
+        let input = "```rust\r\nlet x = 1;\r\n```\r\n";
+        assert_eq!(
+            md_to_html(input),
+            "<pre><code class=\"language-rust\">let x = 1;</code></pre>"
+        );
+    }
+
+    #[test]
+    fn escaped_backslash_before_a_pipe_splits_the_table_cell() {
+        assert_eq!(
+            md_to_html("| x \\\\| y | z |\n|---|---|---|\n"),
+            "<table><thead><tr><th>x \\</th><th>y</th><th>z</th></tr></thead><tbody>\n</tbody></table>"
+        );
+    }
+
+    #[test]
+    fn escaped_brackets_are_not_task_checkboxes() {
+        let input = "- \\[ \\] not a task\n- \\[x\\] nope\n- &#91; &#93; entity\n";
+        assert_eq!(
+            md_to_html(input),
+            "<ul>\n<li>[ ] not a task</li>\n<li>[x] nope</li>\n<li>[ ] entity</li>\n</ul>"
+        );
+    }
+
+    #[test]
+    fn heading_anchors_strip_underscore_emphasis_and_ignore_code_span_anchors() {
+        assert_eq!(heading_anchor("_Demo_ Heading"), "demo-heading");
+        assert_eq!(heading_anchor("foo_bar heading"), "foo_bar-heading");
+        assert_eq!(
+            heading_anchor("Use `foo <a id=\"x\">` here"),
+            "use-foo-a-idx-here"
+        );
+        assert_eq!(heading_anchor("Label ``a ` b`` here"), "label-a--b-here");
     }
 }
