@@ -1,6 +1,8 @@
 use super::inline::{escape_html, inline, plain_text};
 use regex::Regex;
+use std::borrow::Cow;
 use std::collections::HashSet;
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 static HEADING_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(#{1,6})\s+(.+)$").unwrap());
@@ -197,24 +199,26 @@ struct ListItem<'a> {
     content: &'a str,
 }
 
+// One line as seen from a list item: a suffix of the source line with up to
+// `pad` leading spaces left over from a split tab. Indentation columns, the
+// trimmed start and the trimmed end are cached, so taking a dedented view is a
+// cheap copy rather than a new string, and trimming never rescans the line.
+#[derive(Clone, Copy)]
+struct LineView<'a> {
+    text: &'a str,
+    indent: u32,
+    content: u32,
+    trim_end: u32,
+    pad: u8,
+    has_tab: bool,
+}
+
 // A rendered block inside a list item: paragraphs stay distinct so a lone
 // paragraph can be emitted inline in its <li> (the tight-list form), while
 // headings and nested lists already carry their own markup.
 enum Block {
     Paragraph(String),
     Html(String),
-}
-
-fn indent_columns(line: &str) -> usize {
-    let mut col = 0;
-    for ch in line.chars() {
-        match ch {
-            ' ' => col += 1,
-            '\t' => col += 4 - (col % 4),
-            _ => break,
-        }
-    }
-    col
 }
 
 fn leading_ws_columns(text: &str, start_col: usize) -> usize {
@@ -229,42 +233,148 @@ fn leading_ws_columns(text: &str, start_col: usize) -> usize {
     col - start_col
 }
 
-// Remove up to `cols` columns of leading whitespace, the inverse of the
-// indent that attaches a continuation line to a list item.
-fn strip_columns(line: &str, cols: usize) -> String {
-    let mut removed = 0;
-    let mut col = 0;
-    for (idx, ch) in line.char_indices() {
-        if removed >= cols {
-            return line[idx..].to_string();
-        }
-        match ch {
-            ' ' => {
-                removed += 1;
-                col += 1;
-            }
-            '\t' => {
-                let width = 4 - (col % 4);
-                col += width;
-                removed += width;
-                if removed > cols {
-                    let mut out = " ".repeat(removed - cols);
-                    out.push_str(&line[idx + 1..]);
-                    return out;
+impl<'a> LineView<'a> {
+    fn from_str(text: &'a str) -> Self {
+        let mut col = 0usize;
+        let mut has_tab = false;
+        for ch in text.chars() {
+            match ch {
+                ' ' => col += 1,
+                '\t' => {
+                    has_tab = true;
+                    col += 4 - (col % 4);
                 }
+                _ => break,
             }
-            _ => return line[idx..].to_string(),
+        }
+        Self {
+            text,
+            indent: col as u32,
+            content: (text.len() - text.trim_start().len()) as u32,
+            trim_end: text.trim_end().len() as u32,
+            pad: 0,
+            has_tab,
         }
     }
-    String::new()
+
+    fn blank() -> Self {
+        Self::from_str("")
+    }
+
+    fn trimmed(&self) -> &'a str {
+        let start = self.content as usize;
+        let end = self.trim_end as usize;
+        if start >= end || start >= self.text.len() {
+            ""
+        } else {
+            &self.text[start..end]
+        }
+    }
+
+    fn trimmed_start(&self) -> &'a str {
+        let start = self.content as usize;
+        if start >= self.text.len() {
+            ""
+        } else {
+            &self.text[start..]
+        }
+    }
+
+    fn full_text(&self) -> Cow<'a, str> {
+        if self.pad == 0 {
+            Cow::Borrowed(self.text)
+        } else {
+            let mut out = String::with_capacity(self.text.len() + self.pad as usize);
+            for _ in 0..self.pad {
+                out.push(' ');
+            }
+            out.push_str(self.text);
+            Cow::Owned(out)
+        }
+    }
+
+    // Remove up to `cols` columns of leading whitespace, the inverse of the
+    // indent that attaches a continuation line to a list item.
+    fn strip_columns(&self, cols: usize) -> Self {
+        if cols == 0 {
+            return *self;
+        }
+        let mut removed = 0usize;
+        let mut col = 0usize;
+        let mut pad = self.pad as usize;
+        while pad > 0 {
+            removed += 1;
+            col += 1;
+            pad -= 1;
+            if removed >= cols {
+                return self.advance(0, pad);
+            }
+        }
+        let mut consumed = 0usize;
+        for (idx, ch) in self.text.char_indices() {
+            if removed >= cols {
+                return self.advance(consumed, 0);
+            }
+            match ch {
+                ' ' => {
+                    removed += 1;
+                    col += 1;
+                    consumed = idx + 1;
+                }
+                '\t' => {
+                    let width = 4 - (col % 4);
+                    col += width;
+                    removed += width;
+                    if removed > cols {
+                        return self.advance(idx + 1, removed - cols);
+                    }
+                    consumed = idx + 1;
+                }
+                _ => return self.advance(idx, 0),
+            }
+        }
+        Self::blank()
+    }
+
+    fn advance(&self, consumed: usize, new_pad: usize) -> Self {
+        let text: &'a str = &self.text[consumed..];
+        let content = (self.content as usize).saturating_sub(consumed) as u32;
+        let trim_end = (self.trim_end as usize).saturating_sub(consumed) as u32;
+        let (indent, has_tab) = if self.pad == 0 && !self.has_tab && new_pad == 0 {
+            (
+                (self.indent as usize).saturating_sub(consumed) as u32,
+                false,
+            )
+        } else {
+            let mut col = new_pad;
+            let mut has_tab = false;
+            for ch in text.chars() {
+                match ch {
+                    ' ' => col += 1,
+                    '\t' => {
+                        has_tab = true;
+                        col += 4 - (col % 4);
+                    }
+                    _ => break,
+                }
+            }
+            (col as u32, has_tab)
+        };
+        Self {
+            text,
+            indent,
+            content,
+            trim_end,
+            pad: new_pad as u8,
+            has_tab,
+        }
+    }
 }
 
-fn parse_list_item(line: &str) -> Option<ListItem<'_>> {
-    let trimmed = line.trim();
+fn parse_list_item_text<'a>(trimmed: &'a str, indent: usize) -> Option<ListItem<'a>> {
     if trimmed.is_empty() || is_hr(trimmed) {
         return None;
     }
-    let indent = indent_columns(line);
     let first = trimmed.chars().next()?;
     if first == '-' || first == '*' || first == '+' {
         let marker_len = first.len_utf8();
@@ -298,17 +408,34 @@ fn parse_list_item(line: &str) -> Option<ListItem<'_>> {
     })
 }
 
+fn parse_list_item_view<'a>(line: &LineView<'a>) -> Option<ListItem<'a>> {
+    parse_list_item_text(line.trimmed(), line.indent as usize)
+}
+
+// Whether a trimmed line begins a list item, without building the item.
+fn is_list_item_start(trimmed: &str) -> bool {
+    let Some(first) = trimmed.chars().next() else {
+        return false;
+    };
+    if matches!(first, '-' | '*' | '+') {
+        return trimmed[first.len_utf8()..]
+            .chars()
+            .next()
+            .is_some_and(|c| c == ' ' || c == '\t');
+    }
+    first.is_ascii_digit() && OL_RE.is_match(trimmed)
+}
+
 // Whether a trimmed line begins a block other than a paragraph; used to
 // decide if an unindented line may lazily continue a list item's paragraph.
-fn starts_block_text(text: &str) -> bool {
-    let trimmed = text.trim();
+fn starts_block_text(trimmed: &str) -> bool {
     trimmed.is_empty()
         || fence_open(trimmed).is_some()
-        || HEADING_RE.is_match(trimmed)
+        || (trimmed.starts_with('#') && HEADING_RE.is_match(trimmed))
         || is_hr(trimmed)
         || trimmed.starts_with('>')
         || trimmed.starts_with('|')
-        || parse_list_item(trimmed).is_some()
+        || is_list_item_start(trimmed)
 }
 
 fn task_checkbox(text: &str) -> Option<(bool, &str)> {
@@ -360,123 +487,183 @@ fn render_list_item(blocks: &[Block], task: Option<bool>) -> String {
     out
 }
 
+struct ListRun {
+    ordered: bool,
+    marker: char,
+    start: u32,
+    items: Vec<String>,
+}
+
+struct PendingItem {
+    next_pos: usize,
+    ordered: bool,
+    marker: char,
+    start: u32,
+    task: Option<bool>,
+}
+
+enum ListStep<'a> {
+    Item(Rc<Vec<LineView<'a>>>),
+    Done { html: String, next: usize },
+}
+
 // Parse one list starting at `start`. Each item owns the lines indented to
 // its content column (plus deeper list markers); blank lines between them
-// keep the list together. Item content is parsed as ordinary blocks, so a
-// heading, paragraph, nested list or code fence can live inside an <li>.
-fn render_list(lines: &[&str], start: usize, used_ids: &mut HashSet<String>) -> (String, usize) {
-    let base = parse_list_item(lines[start])
-        .map(|item| item.indent)
-        .unwrap_or(0);
-    let mut runs: Vec<(bool, char, u32, Vec<String>)> = Vec::new();
-    let mut i = start;
+// keep the list together. Item content is parsed as ordinary blocks by a
+// block frame on the shared heap stack, so a heading, paragraph, nested list
+// or code fence can live inside an <li> without call-stack recursion.
+struct ListJob<'a> {
+    lines: Rc<Vec<LineView<'a>>>,
+    base: usize,
+    pos: usize,
+    runs: Vec<ListRun>,
+    pending: Option<PendingItem>,
+}
 
-    while i < lines.len() {
-        let Some(item) = parse_list_item(lines[i]) else {
-            break;
-        };
-        if item.indent != base {
-            break;
+impl<'a> ListJob<'a> {
+    fn new(lines: Rc<Vec<LineView<'a>>>, start: usize) -> Self {
+        let base = parse_list_item_view(&lines[start])
+            .map(|item| item.indent)
+            .unwrap_or(0);
+        Self {
+            lines,
+            base,
+            pos: start,
+            runs: Vec::new(),
+            pending: None,
         }
-        let mut continuation: Vec<String> = Vec::new();
-        let mut pending_blanks = 0usize;
-        let mut last_is_paragraph = !starts_block_text(item.content);
-        let mut open_fence: Option<(char, usize)> = None;
-        let mut j = i + 1;
-        while j < lines.len() {
-            let next = lines[j];
-            if next.trim().is_empty() {
-                pending_blanks += 1;
-                j += 1;
-                continue;
-            }
-            let indent = indent_columns(next);
-            let nested = parse_list_item(next);
-            if indent >= item.content_col {
-                let dedented = strip_columns(next, item.content_col);
-                for _ in 0..pending_blanks {
-                    continuation.push(String::new());
+    }
+
+    fn next_step(&mut self) -> ListStep<'a> {
+        let lines = Rc::clone(&self.lines);
+        if self.pos < lines.len()
+            && let Some(item) = parse_list_item_view(&lines[self.pos])
+            && item.indent == self.base
+        {
+            // A task checkbox is source syntax on the marker line, never
+            // bracket text that came from escapes or character references.
+            let task = task_checkbox(item.content);
+            let first_content = task.map(|(_, rest)| rest).unwrap_or(item.content);
+            let mut item_lines: Vec<LineView<'a>> = Vec::new();
+            item_lines.push(LineView::from_str(first_content));
+            let mut pending_blanks = 0usize;
+            let mut last_is_paragraph = !starts_block_text(item.content);
+            let mut open_fence: Option<(char, usize)> = None;
+            let mut j = self.pos + 1;
+            while j < lines.len() {
+                let next = lines[j];
+                if next.trimmed().is_empty() {
+                    pending_blanks += 1;
+                    j += 1;
+                    continue;
                 }
-                pending_blanks = 0;
-                if let Some((ch, len)) = open_fence {
-                    if fence_close(&dedented, ch, len) {
-                        open_fence = None;
+                let indent = next.indent as usize;
+                if indent >= item.content_col {
+                    let dedented = next.strip_columns(item.content_col);
+                    for _ in 0..pending_blanks {
+                        item_lines.push(LineView::blank());
                     }
-                    last_is_paragraph = false;
-                } else if let Some((ch, len, _)) = fence_open(&dedented) {
-                    open_fence = Some((ch, len));
-                    last_is_paragraph = false;
+                    pending_blanks = 0;
+                    let dedented_trimmed = dedented.trimmed();
+                    if let Some((ch, len)) = open_fence {
+                        if fence_close(dedented_trimmed, ch, len) {
+                            open_fence = None;
+                        }
+                        last_is_paragraph = false;
+                    } else if let Some((ch, len, _)) = fence_open(dedented_trimmed) {
+                        open_fence = Some((ch, len));
+                        last_is_paragraph = false;
+                    } else {
+                        last_is_paragraph = !starts_block_text(dedented_trimmed);
+                    }
+                    item_lines.push(dedented);
                 } else {
-                    last_is_paragraph = !starts_block_text(&dedented);
+                    let nested = parse_list_item_view(&next);
+                    if let Some(nested) =
+                        nested.as_ref().filter(|nested| nested.indent > item.indent)
+                    {
+                        for _ in 0..pending_blanks {
+                            item_lines.push(LineView::blank());
+                        }
+                        pending_blanks = 0;
+                        last_is_paragraph = false;
+                        item_lines.push(next.strip_columns(nested.indent));
+                    } else if pending_blanks == 0
+                        && last_is_paragraph
+                        && open_fence.is_none()
+                        && nested.is_none()
+                        && !starts_block_text(next.trimmed())
+                    {
+                        // Lazy continuation: an unindented plain line
+                        // continues the item's open paragraph until a blank
+                        // line or another block.
+                        item_lines.push(LineView::from_str(next.trimmed_start()));
+                    } else {
+                        break;
+                    }
                 }
-                continuation.push(dedented);
-            } else if let Some(nested) =
-                nested.as_ref().filter(|nested| nested.indent > item.indent)
-            {
-                for _ in 0..pending_blanks {
-                    continuation.push(String::new());
-                }
-                pending_blanks = 0;
-                last_is_paragraph = false;
-                continuation.push(strip_columns(next, nested.indent));
-            } else if pending_blanks == 0
-                && last_is_paragraph
-                && open_fence.is_none()
-                && nested.is_none()
-                && !starts_block_text(next)
-            {
-                // Lazy continuation: an unindented plain line continues the
-                // item's open paragraph until a blank line or another block.
-                continuation.push(next.trim_start().to_string());
-            } else {
-                break;
+                j += 1;
             }
-            j += 1;
+            self.pending = Some(PendingItem {
+                next_pos: j,
+                ordered: item.ordered,
+                marker: item.marker,
+                start: item.start,
+                task: task.map(|(checked, _)| checked),
+            });
+            return ListStep::Item(Rc::new(item_lines));
         }
-
-        // A task checkbox is source syntax on the marker line, never bracket
-        // text that came from escapes or character references.
-        let task = task_checkbox(item.content);
-        let first_content = task.map(|(_, rest)| rest).unwrap_or(item.content);
-        let mut item_lines: Vec<&str> = Vec::with_capacity(continuation.len() + 1);
-        item_lines.push(first_content);
-        for line in &continuation {
-            item_lines.push(line.as_str());
+        ListStep::Done {
+            html: self.render_runs(),
+            next: self.pos,
         }
-        let mut item_sections = 0u32;
-        let blocks = parse_blocks(&item_lines, used_ids, false, true, &mut item_sections);
-        let li = render_list_item(&blocks, task.map(|(checked, _)| checked));
-        if runs.last().is_none_or(|(ordered, marker, _, _)| {
-            *ordered != item.ordered || *marker != item.marker
-        }) {
-            runs.push((item.ordered, item.marker, item.start, Vec::new()));
-        }
-        runs.last_mut().unwrap().3.push(li);
-        i = j;
     }
 
-    let mut out = String::new();
-    for (index, (ordered, _, start, items)) in runs.iter().enumerate() {
-        if index > 0 {
-            out.push('\n');
+    fn complete_item(&mut self, blocks: &[Block]) {
+        let Some(pending) = self.pending.take() else {
+            return;
+        };
+        let li = render_list_item(blocks, pending.task);
+        if self
+            .runs
+            .last()
+            .is_none_or(|run| run.ordered != pending.ordered || run.marker != pending.marker)
+        {
+            self.runs.push(ListRun {
+                ordered: pending.ordered,
+                marker: pending.marker,
+                start: pending.start,
+                items: Vec::new(),
+            });
         }
-        if *ordered {
-            if *start == 1 {
-                out.push_str("<ol>");
-            } else {
-                out.push_str(&format!("<ol start=\"{start}\">"));
-            }
-        } else {
-            out.push_str("<ul>");
-        }
-        for li in items {
-            out.push('\n');
-            out.push_str(li);
-        }
-        out.push('\n');
-        out.push_str(if *ordered { "</ol>" } else { "</ul>" });
+        self.runs.last_mut().unwrap().items.push(li);
+        self.pos = pending.next_pos;
     }
-    (out, i)
+
+    fn render_runs(&self) -> String {
+        let mut out = String::new();
+        for (index, run) in self.runs.iter().enumerate() {
+            if index > 0 {
+                out.push('\n');
+            }
+            if run.ordered {
+                if run.start == 1 {
+                    out.push_str("<ol>");
+                } else {
+                    out.push_str(&format!("<ol start=\"{}\">", run.start));
+                }
+            } else {
+                out.push_str("<ul>");
+            }
+            for li in &run.items {
+                out.push('\n');
+                out.push_str(li);
+            }
+            out.push('\n');
+            out.push_str(if run.ordered { "</ol>" } else { "</ul>" });
+        }
+        out
+    }
 }
 
 fn split_table_cells(line: &str) -> Vec<String> {
@@ -570,7 +757,17 @@ fn close_table(blocks: &mut [Block], in_table: &mut bool) {
     }
 }
 
-fn render_code_block(code_buf: &[&str], code_lang: &str) -> String {
+fn render_code_block<'s, I>(code_lines: I, code_lang: &str) -> String
+where
+    I: IntoIterator<Item = &'s str>,
+{
+    let mut raw = String::new();
+    for (index, line) in code_lines.into_iter().enumerate() {
+        if index > 0 {
+            raw.push('\n');
+        }
+        raw.push_str(line);
+    }
     let mut html = String::from("<pre><code");
     if !code_lang.is_empty() {
         html.push_str(" class=\"language-");
@@ -578,7 +775,7 @@ fn render_code_block(code_buf: &[&str], code_lang: &str) -> String {
         html.push('"');
     }
     html.push('>');
-    html.push_str(&escape_html(&code_buf.join("\n")));
+    html.push_str(&escape_html(&raw));
     html.push_str("</code></pre>");
     html
 }
@@ -632,7 +829,11 @@ pub fn md_to_html_with_used_ids(md: &str, used_ids: &mut HashSet<String>) -> Str
     let start = front_matter_end(&lines).map(|end| end + 1).unwrap_or(0);
 
     let mut section_num = 0u32;
-    let blocks = parse_blocks(&lines[start..], used_ids, true, false, &mut section_num);
+    let views: Vec<LineView<'_>> = lines[start..]
+        .iter()
+        .map(|&line| LineView::from_str(line))
+        .collect();
+    let blocks = parse_blocks(Rc::new(views), used_ids, true, false, &mut section_num);
     let mut html = String::with_capacity(md.len());
     for block in &blocks {
         begin_line(&mut html);
@@ -695,275 +896,407 @@ fn fence_close(line: &str, ch: char, len: usize) -> bool {
     count >= len && trimmed[count..].trim().is_empty()
 }
 
-// Parse a run of lines into top-level blocks. List items call this again on
-// their own dedented lines with `numbered` off, so a heading or paragraph
-// inside an item renders with the same rules without touching section counts.
-// `merge_paragraphs` joins adjacent plain lines into one paragraph (soft wraps
-// inside a list item); top-level keeps its one-paragraph-per-line markup.
-fn parse_blocks(
-    lines: &[&str],
-    used_ids: &mut HashSet<String>,
+// One block-parsing context. It stops and hands control back to the driver
+// when it reaches a list marker, so nested lists run as heap-allocated frames
+// instead of call-stack recursion.
+struct ParseBlocksFrame<'a> {
+    lines: Rc<Vec<LineView<'a>>>,
+    i: usize,
+    blocks: Vec<Block>,
     numbered: bool,
     merge_paragraphs: bool,
-    section_num: &mut u32,
-) -> Vec<Block> {
-    let mut blocks: Vec<Block> = Vec::new();
-    let mut i = 0;
-    let mut fence: Option<(char, usize)> = None;
-    let mut in_table = false;
-    let mut can_merge_paragraph = false;
-    let mut code_buf: Vec<&str> = Vec::new();
-    let mut code_lang = String::new();
-    let mut table_align: Vec<Option<&'static str>> = Vec::new();
+    fence: Option<(char, usize)>,
+    in_table: bool,
+    can_merge_paragraph: bool,
+    code_buf: Vec<Cow<'a, str>>,
+    code_lang: String,
+    table_align: Vec<Option<&'static str>>,
+}
 
-    while i < lines.len() {
-        let line = lines[i];
+enum BlocksStep {
+    List { start: usize },
+    Done,
+}
 
-        if let Some((ch, len)) = fence {
-            if fence_close(line, ch, len) {
-                blocks.push(Block::Html(render_code_block(&code_buf, &code_lang)));
-                fence = None;
-                code_lang.clear();
-            } else {
-                code_buf.push(line);
-            }
-            i += 1;
-            continue;
+impl<'a> ParseBlocksFrame<'a> {
+    fn new(lines: Rc<Vec<LineView<'a>>>, numbered: bool, merge_paragraphs: bool) -> Self {
+        Self {
+            lines,
+            i: 0,
+            blocks: Vec::new(),
+            numbered,
+            merge_paragraphs,
+            fence: None,
+            in_table: false,
+            can_merge_paragraph: false,
+            code_buf: Vec::new(),
+            code_lang: String::new(),
+            table_align: Vec::new(),
         }
+    }
 
-        if let Some((ch, len, info)) = fence_open(line) {
-            close_table(&mut blocks, &mut in_table);
-            can_merge_paragraph = false;
-            fence = Some((ch, len));
-            code_lang = info.split_whitespace().next().unwrap_or("").to_string();
-            code_buf.clear();
-            i += 1;
-            continue;
-        }
+    fn resume_list(&mut self, html: String, next: usize) {
+        self.blocks.push(Block::Html(html));
+        self.i = next;
+    }
 
-        if !in_table && !can_merge_paragraph && !line.trim().is_empty() && indent_columns(line) >= 4
-        {
-            let mut raw_code: Vec<String> = Vec::new();
-            let mut j = i;
-            while j < lines.len() {
-                let candidate = lines[j];
-                if candidate.trim().is_empty() {
-                    raw_code.push(String::new());
-                    j += 1;
-                } else if indent_columns(candidate) >= 4 {
-                    raw_code.push(strip_columns(candidate, 4).trim_end().to_string());
-                    j += 1;
+    // Parse a run of lines into blocks. List items call this again on their
+    // own dedented lines with `numbered` off, so a heading or paragraph inside
+    // an item renders with the same rules without touching section counts.
+    // `merge_paragraphs` joins adjacent plain lines into one paragraph (soft
+    // wraps inside a list item); top-level keeps its one-paragraph-per-line
+    // markup.
+    fn step(&mut self, used_ids: &mut HashSet<String>, section_num: &mut u32) -> BlocksStep {
+        let lines = Rc::clone(&self.lines);
+        while self.i < lines.len() {
+            let line = lines[self.i];
+
+            if let Some((ch, len)) = self.fence {
+                if fence_close(line.trimmed(), ch, len) {
+                    let html = render_code_block(
+                        self.code_buf.iter().map(|line| line.as_ref()),
+                        &self.code_lang,
+                    );
+                    self.blocks.push(Block::Html(html));
+                    self.fence = None;
+                    self.code_lang.clear();
                 } else {
-                    break;
+                    self.code_buf.push(line.full_text());
                 }
-            }
-            while raw_code.last().is_some_and(|line| line.is_empty()) {
-                raw_code.pop();
-            }
-            let code: Vec<&str> = raw_code.iter().map(|line| line.as_str()).collect();
-            blocks.push(Block::Html(render_code_block(&code, "")));
-            i = j;
-            continue;
-        }
-
-        let stripped = line.trim();
-
-        if stripped.is_empty() {
-            close_table(&mut blocks, &mut in_table);
-            can_merge_paragraph = false;
-            i += 1;
-            continue;
-        }
-
-        if is_hr(stripped) {
-            close_table(&mut blocks, &mut in_table);
-            can_merge_paragraph = false;
-            i += 1;
-            continue;
-        }
-
-        if let Some(caps) = HEADING_RE.captures(stripped) {
-            close_table(&mut blocks, &mut in_table);
-            can_merge_paragraph = false;
-            let level = caps.get(1).unwrap().as_str().len();
-            let raw = caps.get(2).unwrap().as_str();
-            let raw = CLOSING_HASHES_RE.replace(raw, "");
-            blocks.push(Block::Html(render_heading(
-                level,
-                raw.trim(),
-                used_ids,
-                numbered,
-                section_num,
-            )));
-            i += 1;
-            continue;
-        }
-
-        let table_cells = if stripped.contains('|') {
-            let cells = split_table_cells(stripped);
-            let next_is_separator = i + 1 < lines.len() && {
-                let next_line = lines[i + 1].trim();
-                let next = if next_line.contains('|') {
-                    split_table_cells(next_line)
-                } else {
-                    Vec::new()
-                };
-                !next.is_empty() && next.iter().all(|c| SEP_RE.is_match(c))
-            };
-            if !cells.is_empty() && (in_table || stripped.starts_with('|') || next_is_separator) {
-                Some(cells)
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
-        if let Some(cells) = table_cells {
-            can_merge_paragraph = false;
-            if in_table && cells.iter().all(|c| SEP_RE.is_match(c)) {
-                i += 1;
+                self.i += 1;
                 continue;
             }
 
-            if !in_table {
-                if cells.iter().all(|c| SEP_RE.is_match(c)) {
-                    i += 1;
-                    continue;
+            if let Some((ch, len, info)) = fence_open(line.trimmed()) {
+                close_table(&mut self.blocks, &mut self.in_table);
+                self.can_merge_paragraph = false;
+                self.fence = Some((ch, len));
+                self.code_lang = info.split_whitespace().next().unwrap_or("").to_string();
+                self.code_buf.clear();
+                self.i += 1;
+                continue;
+            }
+
+            if !self.in_table
+                && !self.can_merge_paragraph
+                && !line.trimmed().is_empty()
+                && line.indent as usize >= 4
+            {
+                let mut raw_code: Vec<String> = Vec::new();
+                let mut j = self.i;
+                while j < lines.len() {
+                    let candidate = lines[j];
+                    if candidate.trimmed().is_empty() {
+                        raw_code.push(String::new());
+                        j += 1;
+                    } else if candidate.indent as usize >= 4 {
+                        raw_code.push(
+                            candidate
+                                .strip_columns(4)
+                                .full_text()
+                                .trim_end()
+                                .to_string(),
+                        );
+                        j += 1;
+                    } else {
+                        break;
+                    }
                 }
-                table_align = if i + 1 < lines.len() {
-                    let next_line = lines[i + 1].trim();
+                while raw_code.last().is_some_and(|line| line.is_empty()) {
+                    raw_code.pop();
+                }
+                let html = render_code_block(raw_code.iter().map(|line| line.as_str()), "");
+                self.blocks.push(Block::Html(html));
+                self.i = j;
+                continue;
+            }
+
+            let stripped = line.trimmed();
+
+            if stripped.is_empty() {
+                close_table(&mut self.blocks, &mut self.in_table);
+                self.can_merge_paragraph = false;
+                self.i += 1;
+                continue;
+            }
+
+            if is_hr(stripped) {
+                close_table(&mut self.blocks, &mut self.in_table);
+                self.can_merge_paragraph = false;
+                self.i += 1;
+                continue;
+            }
+
+            if let Some(caps) = HEADING_RE.captures(stripped) {
+                close_table(&mut self.blocks, &mut self.in_table);
+                self.can_merge_paragraph = false;
+                let level = caps.get(1).unwrap().as_str().len();
+                let raw = caps.get(2).unwrap().as_str();
+                let raw = CLOSING_HASHES_RE.replace(raw, "");
+                self.blocks.push(Block::Html(render_heading(
+                    level,
+                    raw.trim(),
+                    used_ids,
+                    self.numbered,
+                    section_num,
+                )));
+                self.i += 1;
+                continue;
+            }
+
+            let table_cells = if stripped.contains('|') {
+                let cells = split_table_cells(stripped);
+                let next_is_separator = self.i + 1 < lines.len() && {
+                    let next_line = lines[self.i + 1].trimmed();
                     let next = if next_line.contains('|') {
                         split_table_cells(next_line)
                     } else {
                         Vec::new()
                     };
-                    if !next.is_empty() && next.iter().all(|c| SEP_RE.is_match(c)) {
-                        next.iter().map(|c| separator_alignment(c)).collect()
-                    } else {
-                        Vec::new()
-                    }
-                } else {
-                    Vec::new()
+                    !next.is_empty() && next.iter().all(|c| SEP_RE.is_match(c))
                 };
-                in_table = true;
-                let mut table = String::from("<table><thead><tr>");
-                for (index, c) in cells.iter().enumerate() {
-                    table.push_str("<th");
-                    table.push_str(&align_attr(table_align.get(index).copied().flatten()));
-                    table.push('>');
-                    table.push_str(&inline(c));
-                    table.push_str("</th>");
-                }
-                table.push_str("</tr></thead><tbody>");
-                blocks.push(Block::Html(table));
-            } else {
-                let mut row = String::from("<tr>");
-                for (index, c) in cells.iter().enumerate() {
-                    row.push_str("<td");
-                    row.push_str(&align_attr(table_align.get(index).copied().flatten()));
-                    row.push('>');
-                    row.push_str(&inline(c));
-                    row.push_str("</td>");
-                }
-                row.push_str("</tr>");
-                if let Some(Block::Html(table)) = blocks.last_mut() {
-                    table.push('\n');
-                    table.push_str(&row);
-                }
-            }
-            i += 1;
-            continue;
-        } else {
-            close_table(&mut blocks, &mut in_table);
-        }
-
-        if stripped.starts_with('>') {
-            can_merge_paragraph = false;
-            let mut paragraphs: Vec<String> = Vec::new();
-            let mut current: Vec<String> = Vec::new();
-            while i < lines.len() {
-                let trimmed = lines[i].trim();
-                let Some(quoted) = trimmed.strip_prefix('>') else {
-                    break;
-                };
-                let content = quoted.trim();
-                if content.is_empty() {
-                    if !current.is_empty() {
-                        paragraphs.push(current.join("\n"));
-                        current.clear();
-                    }
+                if !cells.is_empty()
+                    && (self.in_table || stripped.starts_with('|') || next_is_separator)
+                {
+                    Some(cells)
                 } else {
-                    current.push(inline(content));
+                    None
                 }
-                i += 1;
-            }
-            if !current.is_empty() {
-                paragraphs.push(current.join("\n"));
-            }
-            let body: String = paragraphs
-                .iter()
-                .map(|paragraph| format!("<p>{paragraph}</p>"))
-                .collect();
-            blocks.push(Block::Html(format!("<div class=\"callout\">{body}</div>")));
-            continue;
-        }
-
-        if parse_list_item(line).is_some() {
-            can_merge_paragraph = false;
-            let (list_html, next) = render_list(lines, i, used_ids);
-            blocks.push(Block::Html(list_html));
-            i = next;
-            continue;
-        }
-
-        if i + 1 < lines.len() {
-            let next = lines[i + 1].trim();
-            let level = if !next.is_empty() && next.chars().all(|c| c == '=') {
-                Some(1)
-            } else if !next.is_empty() && next.chars().all(|c| c == '-') {
-                Some(2)
             } else {
                 None
             };
-            if let Some(level) = level {
-                close_table(&mut blocks, &mut in_table);
-                can_merge_paragraph = false;
-                blocks.push(Block::Html(render_heading(
-                    level,
-                    stripped,
-                    used_ids,
-                    numbered,
-                    section_num,
-                )));
-                i += 2;
+
+            if let Some(cells) = table_cells {
+                self.can_merge_paragraph = false;
+                if self.in_table && cells.iter().all(|c| SEP_RE.is_match(c)) {
+                    self.i += 1;
+                    continue;
+                }
+
+                if !self.in_table {
+                    if cells.iter().all(|c| SEP_RE.is_match(c)) {
+                        self.i += 1;
+                        continue;
+                    }
+                    self.table_align = if self.i + 1 < lines.len() {
+                        let next_line = lines[self.i + 1].trimmed();
+                        let next = if next_line.contains('|') {
+                            split_table_cells(next_line)
+                        } else {
+                            Vec::new()
+                        };
+                        if !next.is_empty() && next.iter().all(|c| SEP_RE.is_match(c)) {
+                            next.iter().map(|c| separator_alignment(c)).collect()
+                        } else {
+                            Vec::new()
+                        }
+                    } else {
+                        Vec::new()
+                    };
+                    self.in_table = true;
+                    let mut table = String::from("<table><thead><tr>");
+                    for (index, c) in cells.iter().enumerate() {
+                        table.push_str("<th");
+                        table.push_str(&align_attr(self.table_align.get(index).copied().flatten()));
+                        table.push('>');
+                        table.push_str(&inline(c));
+                        table.push_str("</th>");
+                    }
+                    table.push_str("</tr></thead><tbody>");
+                    self.blocks.push(Block::Html(table));
+                } else {
+                    let mut row = String::from("<tr>");
+                    for (index, c) in cells.iter().enumerate() {
+                        row.push_str("<td");
+                        row.push_str(&align_attr(self.table_align.get(index).copied().flatten()));
+                        row.push('>');
+                        row.push_str(&inline(c));
+                        row.push_str("</td>");
+                    }
+                    row.push_str("</tr>");
+                    if let Some(Block::Html(table)) = self.blocks.last_mut() {
+                        table.push('\n');
+                        table.push_str(&row);
+                    }
+                }
+                self.i += 1;
+                continue;
+            } else {
+                close_table(&mut self.blocks, &mut self.in_table);
+            }
+
+            if stripped.starts_with('>') {
+                self.can_merge_paragraph = false;
+                let mut paragraphs: Vec<String> = Vec::new();
+                let mut current: Vec<String> = Vec::new();
+                let mut j = self.i;
+                while j < lines.len() {
+                    let trimmed = lines[j].trimmed();
+                    let Some(quoted) = trimmed.strip_prefix('>') else {
+                        break;
+                    };
+                    let content = quoted.trim();
+                    if content.is_empty() {
+                        if !current.is_empty() {
+                            paragraphs.push(current.join("\n"));
+                            current.clear();
+                        }
+                    } else {
+                        current.push(inline(content));
+                    }
+                    j += 1;
+                }
+                if !current.is_empty() {
+                    paragraphs.push(current.join("\n"));
+                }
+                let body: String = paragraphs
+                    .iter()
+                    .map(|paragraph| format!("<p>{paragraph}</p>"))
+                    .collect();
+                self.blocks
+                    .push(Block::Html(format!("<div class=\"callout\">{body}</div>")));
+                self.i = j;
                 continue;
             }
-        }
 
-        let content = inline(stripped);
-        let merged = merge_paragraphs
-            && can_merge_paragraph
-            && matches!(blocks.last(), Some(Block::Paragraph(_)));
-        if merged {
-            if let Some(Block::Paragraph(paragraph)) = blocks.last_mut() {
-                paragraph.push('\n');
-                paragraph.push_str(&content);
+            if parse_list_item_view(&lines[self.i]).is_some() {
+                self.can_merge_paragraph = false;
+                return BlocksStep::List { start: self.i };
             }
-        } else {
-            blocks.push(Block::Paragraph(content));
+
+            if self.i + 1 < lines.len() {
+                let next = lines[self.i + 1].trimmed();
+                let level = if !next.is_empty() && next.chars().all(|c| c == '=') {
+                    Some(1)
+                } else if !next.is_empty() && next.chars().all(|c| c == '-') {
+                    Some(2)
+                } else {
+                    None
+                };
+                if let Some(level) = level {
+                    close_table(&mut self.blocks, &mut self.in_table);
+                    self.can_merge_paragraph = false;
+                    self.blocks.push(Block::Html(render_heading(
+                        level,
+                        stripped,
+                        used_ids,
+                        self.numbered,
+                        section_num,
+                    )));
+                    self.i += 2;
+                    continue;
+                }
+            }
+
+            let content = inline(stripped);
+            let merged = self.merge_paragraphs
+                && self.can_merge_paragraph
+                && matches!(self.blocks.last(), Some(Block::Paragraph(_)));
+            if merged {
+                if let Some(Block::Paragraph(paragraph)) = self.blocks.last_mut() {
+                    paragraph.push('\n');
+                    paragraph.push_str(&content);
+                }
+            } else {
+                self.blocks.push(Block::Paragraph(content));
+            }
+            self.can_merge_paragraph = true;
+            self.i += 1;
         }
-        can_merge_paragraph = true;
-        i += 1;
+
+        close_table(&mut self.blocks, &mut self.in_table);
+
+        if self.fence.is_some() {
+            let html = render_code_block(
+                self.code_buf.iter().map(|line| line.as_ref()),
+                &self.code_lang,
+            );
+            self.blocks.push(Block::Html(html));
+        }
+
+        BlocksStep::Done
     }
+}
 
-    close_table(&mut blocks, &mut in_table);
+enum ParseFrame<'a> {
+    Blocks(ParseBlocksFrame<'a>),
+    List(ListJob<'a>),
+}
 
-    if fence.is_some() {
-        blocks.push(Block::Html(render_code_block(&code_buf, &code_lang)));
+enum DriverAction<'a> {
+    PushList {
+        lines: Rc<Vec<LineView<'a>>>,
+        start: usize,
+    },
+    PushBlocks {
+        lines: Rc<Vec<LineView<'a>>>,
+    },
+    BlocksDone,
+    ListDone {
+        html: String,
+        next: usize,
+    },
+}
+
+fn parse_blocks<'a>(
+    lines: Rc<Vec<LineView<'a>>>,
+    used_ids: &mut HashSet<String>,
+    numbered: bool,
+    merge_paragraphs: bool,
+    section_num: &mut u32,
+) -> Vec<Block> {
+    let mut stack: Vec<ParseFrame<'a>> = vec![ParseFrame::Blocks(ParseBlocksFrame::new(
+        lines,
+        numbered,
+        merge_paragraphs,
+    ))];
+    loop {
+        let action = match stack.last_mut().unwrap() {
+            ParseFrame::Blocks(frame) => match frame.step(used_ids, section_num) {
+                BlocksStep::List { start } => DriverAction::PushList {
+                    lines: Rc::clone(&frame.lines),
+                    start,
+                },
+                BlocksStep::Done => DriverAction::BlocksDone,
+            },
+            ParseFrame::List(list) => match list.next_step() {
+                ListStep::Item(lines) => DriverAction::PushBlocks { lines },
+                ListStep::Done { html, next } => DriverAction::ListDone { html, next },
+            },
+        };
+        match action {
+            DriverAction::PushList { lines, start } => {
+                stack.push(ParseFrame::List(ListJob::new(lines, start)));
+            }
+            DriverAction::PushBlocks { lines } => {
+                stack.push(ParseFrame::Blocks(ParseBlocksFrame::new(
+                    lines, false, true,
+                )));
+            }
+            DriverAction::BlocksDone => {
+                let ParseFrame::Blocks(frame) = stack.pop().unwrap() else {
+                    unreachable!();
+                };
+                let blocks = frame.blocks;
+                if let Some(ParseFrame::List(list)) = stack.last_mut() {
+                    list.complete_item(&blocks);
+                } else {
+                    return blocks;
+                }
+            }
+            DriverAction::ListDone { html, next } => {
+                let ParseFrame::List(list) = stack.pop().unwrap() else {
+                    unreachable!();
+                };
+                debug_assert!(list.pending.is_none());
+                if let Some(ParseFrame::Blocks(parent)) = stack.last_mut() {
+                    parent.resume_list(html, next);
+                } else {
+                    unreachable!("list without a parent block frame");
+                }
+            }
+        }
     }
-
-    blocks
 }
 
 #[cfg(test)]
@@ -1493,5 +1826,34 @@ mod tests {
             "use-foo-a-idx-here"
         );
         assert_eq!(heading_anchor("Label ``a ` b`` here"), "label-a--b-here");
+    }
+
+    #[test]
+    fn heading_anchors_match_rendered_link_forms() {
+        assert_eq!(heading_anchor("[](https://example.com)"), "httpsexamplecom");
+        assert_eq!(heading_anchor("[text][ref]"), "textref");
+        assert_eq!(heading_anchor("[text](https://example.com)"), "text");
+        assert_eq!(heading_anchor("![alt](i.png)"), "alt");
+        assert_eq!(heading_anchor("![](i.png)"), "heading");
+    }
+
+    #[test]
+    fn deep_nested_lists_balance_tags_without_recursion() {
+        let depth = 500usize;
+        let mut input = String::new();
+        for level in 0..depth {
+            for _ in 0..level * 2 {
+                input.push(' ');
+            }
+            input.push_str("- x\n");
+        }
+        let output = md_to_html(&input);
+        assert_eq!(output.matches("<li>").count(), depth);
+        assert_eq!(output.matches("</li>").count(), depth);
+        assert_eq!(output.matches("<ul>").count(), depth);
+        assert_eq!(output.matches("</ul>").count(), depth);
+        assert_eq!(output.matches("<li>x").count(), depth);
+        assert!(output.starts_with("<ul>\n<li>x\n<ul>\n<li>x\n"));
+        assert!(output.ends_with("</li>\n</ul>"));
     }
 }

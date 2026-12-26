@@ -135,6 +135,38 @@ fn find_underscore_closer(chars: &[char], mut j: usize, len: usize) -> Option<(u
     None
 }
 
+fn find_gt_after(
+    chars: &[char],
+    from: usize,
+    cached: &mut Option<usize>,
+    exhausted: &mut bool,
+) -> Option<usize> {
+    if *exhausted {
+        return None;
+    }
+    if let Some(pos) = *cached
+        && pos >= from
+    {
+        return Some(pos);
+    }
+    let mut found = None;
+    let mut j = from;
+    while j + 4 <= chars.len() {
+        if chars[j] == '&' && chars[j + 1] == 'g' && chars[j + 2] == 't' && chars[j + 3] == ';' {
+            found = Some(j);
+            break;
+        }
+        j += 1;
+    }
+    if found.is_some() {
+        *cached = found;
+    } else {
+        *cached = None;
+        *exhausted = true;
+    }
+    found
+}
+
 // Underscore emphasis and strong emphasis with word-boundary rules, so
 // snake_case words stay literal. Runs on decorated HTML: tags are copied
 // verbatim and their attribute values are never scanned.
@@ -142,6 +174,8 @@ fn emphasize_underscores(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len() + 16);
     let mut no_closer_from = [usize::MAX; 4];
+    let mut gt_cached = None;
+    let mut gt_exhausted = false;
     let mut i = 0;
     while i < chars.len() {
         let ch = chars[i];
@@ -155,16 +189,16 @@ fn emphasize_underscores(text: &str) -> String {
             i = end;
             continue;
         }
-        if ch == '&' && chars.get(i..i + 4) == Some(&['&', 'l', 't', ';']) {
-            let rest = &chars[i + 4..];
-            if let Some(rel) = rest.windows(4).position(|w| w == ['&', 'g', 't', ';']) {
-                let end = i + 4 + rel + 4;
-                for &c in &chars[i..end] {
-                    out.push(c);
-                }
-                i = end;
-                continue;
+        if ch == '&'
+            && chars.get(i..i + 4) == Some(&['&', 'l', 't', ';'])
+            && let Some(close) = find_gt_after(&chars, i + 4, &mut gt_cached, &mut gt_exhausted)
+        {
+            let end = close + 4;
+            for &c in &chars[i..end] {
+                out.push(c);
             }
+            i = end;
+            continue;
         }
         if ch == '_' {
             let mut run = 1;
@@ -210,12 +244,235 @@ fn emphasize_underscores(text: &str) -> String {
     out
 }
 
-fn decorate(text: &str) -> String {
-    let text = BOLD_ITALIC_RE.replace_all(text, "<strong><em>$1</em></strong>");
-    let text = BOLD_RE.replace_all(&text, "<strong>$1</strong>");
-    let text = ITALIC_RE.replace_all(&text, "<em>$1</em>");
-    let text = STRIKE_RE.replace_all(&text, "<del>$1</del>");
-    let text = STRIKE_SINGLE_RE.replace_all(&text, "<del>$1</del>");
+// Monotonic search cursor: `from` must not move backwards, so the scanned
+// bytes are never revisited when a delimiter is missing or far away.
+struct ForwardFinder<'a> {
+    text: &'a str,
+    needle: &'a str,
+    cached: Option<usize>,
+    exhausted: bool,
+}
+
+impl<'a> ForwardFinder<'a> {
+    fn new(text: &'a str, needle: &'a str) -> Self {
+        Self {
+            text,
+            needle,
+            cached: None,
+            exhausted: false,
+        }
+    }
+
+    fn find(&mut self, from: usize) -> Option<usize> {
+        if self.exhausted {
+            return None;
+        }
+        if let Some(pos) = self.cached
+            && pos >= from
+        {
+            return Some(pos);
+        }
+        if from >= self.text.len() {
+            self.cached = None;
+            self.exhausted = true;
+            return None;
+        }
+        match self.text[from..].find(self.needle) {
+            Some(rel) => {
+                let pos = from + rel;
+                self.cached = Some(pos);
+                Some(pos)
+            }
+            None => {
+                self.cached = None;
+                self.exhausted = true;
+                None
+            }
+        }
+    }
+}
+
+struct WhitespaceFinder<'a> {
+    text: &'a str,
+    cached: Option<usize>,
+    exhausted: bool,
+}
+
+impl<'a> WhitespaceFinder<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            cached: None,
+            exhausted: false,
+        }
+    }
+
+    fn find(&mut self, from: usize) -> Option<usize> {
+        if self.exhausted {
+            return None;
+        }
+        if let Some(pos) = self.cached
+            && pos >= from
+        {
+            return Some(pos);
+        }
+        if from >= self.text.len() {
+            self.cached = None;
+            self.exhausted = true;
+            return None;
+        }
+        let found = self.text[from..]
+            .char_indices()
+            .find_map(|(offset, ch)| ch.is_whitespace().then_some(from + offset));
+        match found {
+            Some(pos) => {
+                self.cached = Some(pos);
+                Some(pos)
+            }
+            None => {
+                self.cached = None;
+                self.exhausted = true;
+                None
+            }
+        }
+    }
+}
+
+fn angle_url_prefix_len(inner: &str) -> Option<usize> {
+    ["https://", "http://", "ftp://"]
+        .into_iter()
+        .find_map(|prefix| inner.starts_with(prefix).then_some(prefix.len()))
+}
+
+fn is_angle_email(inner: &str) -> bool {
+    let bytes = inner.as_bytes();
+    let mut i = 0;
+    while i < bytes.len()
+        && (bytes[i].is_ascii_alphanumeric()
+            || matches!(bytes[i], b'.' | b'_' | b'%' | b'+' | b'-'))
+    {
+        i += 1;
+    }
+    if i == 0 || bytes.get(i) != Some(&b'@') {
+        return false;
+    }
+    i += 1;
+    let domain_start = i;
+    while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || matches!(bytes[i], b'.' | b'-')) {
+        i += 1;
+    }
+    if i != bytes.len() || i == domain_start {
+        return false;
+    }
+    let domain = &bytes[domain_start..];
+    let Some(dot) = domain.iter().rposition(|&b| b == b'.') else {
+        return false;
+    };
+    dot > 0 && domain.len() - dot > 2 && domain[dot + 1..].iter().all(|b| b.is_ascii_alphabetic())
+}
+
+// Keep `*` and `~` inside escaped `<...>` autolink candidates out of the
+// emphasis and strike rules, so the URL stays whole until the angle-autolink
+// step turns it into a link and the placeholders are restored.
+//
+// Each `&gt;` closes one segment. Only the earliest `&lt;` in that segment
+// whose own inner text is a URL or email candidate protects markers; text
+// before that match still goes through emphasis and strike rules normally.
+fn protect_angle_autolink_markers(text: &str, tokens: &mut Vec<String>) -> String {
+    let mut out = String::with_capacity(text.len());
+    if !text.contains("&lt;") {
+        out.push_str(text);
+        return out;
+    }
+    let mut gt_finder = ForwardFinder::new(text, "&gt;");
+    let mut ws_finder = WhitespaceFinder::new(text);
+    let mut pos = 0;
+    while pos < text.len() {
+        let Some(gt) = gt_finder.find(pos) else {
+            out.push_str(&text[pos..]);
+            break;
+        };
+        let segment = &text[pos..gt];
+        let mut candidate = None;
+        let mut search = 0;
+        while let Some(rel) = segment[search..].find("&lt;") {
+            let start = pos + search + rel;
+            let inner = &text[start + 4..gt];
+            let url = angle_url_prefix_len(inner).is_some_and(|prefix_len| {
+                let suffix_start = start + 4 + prefix_len;
+                gt > suffix_start && ws_finder.find(suffix_start).is_none_or(|ws| ws >= gt)
+            });
+            if url || is_angle_email(inner) {
+                candidate = Some(start);
+                break;
+            }
+            search += rel + "&lt;".len();
+        }
+        if let Some(start) = candidate {
+            out.push_str(&text[pos..start]);
+            out.push_str("&lt;");
+            for ch in text[start + 4..gt].chars() {
+                if ch == '*' || ch == '~' {
+                    match store_token(tokens, ch.to_string()) {
+                        Some(token) => out.push(token),
+                        None => out.push(ch),
+                    }
+                } else {
+                    out.push(ch);
+                }
+            }
+            out.push_str("&gt;");
+        } else {
+            out.push_str(&text[pos..gt + 4]);
+        }
+        pos = gt + 4;
+    }
+    out
+}
+
+// Replace generated HTML tags with placeholders so emphasis rules can span
+// across a tag without reading or rewriting its attributes.
+fn protect_tags(text: &str, tokens: &mut Vec<String>) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        if text.as_bytes()[i] == b'<'
+            && let Some(rel) = text[i..].find('>')
+        {
+            let end = i + rel + 1;
+            let tag = &text[i..end];
+            match store_token(tokens, tag.to_string()) {
+                Some(token) => out.push(token),
+                None => out.push_str(tag),
+            }
+            i = end;
+            continue;
+        }
+        let ch = text[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn restore_tokens_since(html: &str, tokens: &mut Vec<String>, from: usize) -> String {
+    let mut out = String::with_capacity(html.len() + (tokens.len() - from) * 8);
+    for ch in html.chars() {
+        if let Some(index) = token_index(ch as u32)
+            && index >= from
+            && let Some(token) = tokens.get(index)
+        {
+            out.push_str(token);
+            continue;
+        }
+        out.push(ch);
+    }
+    tokens.truncate(from);
+    out
+}
+
+fn decorate(text: &str, tokens: &mut Vec<String>) -> String {
+    let text = protect_angle_autolink_markers(text, tokens);
     let text = IMAGE_RE.replace_all(&text, |caps: &Captures| {
         let alt = &caps[1];
         let url = &caps[2];
@@ -240,6 +497,14 @@ fn decorate(text: &str) -> String {
         };
         format!(r#"<a href="{}"{title_attr}>{}</a>"#, &caps[2], &caps[1])
     });
+    let tag_tokens_start = tokens.len();
+    let text = protect_tags(&text, tokens);
+    let text = BOLD_ITALIC_RE.replace_all(&text, "<strong><em>$1</em></strong>");
+    let text = BOLD_RE.replace_all(&text, "<strong>$1</strong>");
+    let text = ITALIC_RE.replace_all(&text, "<em>$1</em>");
+    let text = STRIKE_RE.replace_all(&text, "<del>$1</del>");
+    let text = STRIKE_SINGLE_RE.replace_all(&text, "<del>$1</del>");
+    let text = restore_tokens_since(&text, tokens, tag_tokens_start);
     let text = emphasize_underscores(&text);
     autolink_outside_tags(&text)
 }
@@ -424,7 +689,7 @@ pub fn inline(text: &str) -> String {
     let mut tokens = Vec::new();
     let masked = mask_code_and_escapes(text, &mut tokens);
     let escaped = escape_text(&masked);
-    let decorated = decorate(&escaped);
+    let decorated = decorate(&escaped, &mut tokens);
     restore_tokens(decorated, &tokens)
 }
 
@@ -440,34 +705,35 @@ fn next_char_positions(chars: &[char], target: char) -> Vec<usize> {
     next
 }
 
-// Link starting at chars[open] == '[': returns (link text, index after it)
-// for [text](url), [text][ref] and [text][] forms, else None.
+// Link starting at chars[open] == '[': returns (text start, text end, index
+// after the closing ')') for the inline [text](url) form the renderer
+// accepts. Images allow an empty label; links do not, and reference-style
+// brackets are not links. The URL must be non-empty and not start or end with
+// whitespace.
 fn link_span(
     chars: &[char],
     open: usize,
     next_bracket: &[usize],
     next_paren: &[usize],
+    allow_empty_label: bool,
 ) -> Option<(usize, usize, usize)> {
     let close = *next_bracket.get(open + 1)?;
-    if close == usize::MAX {
+    if close == usize::MAX || (!allow_empty_label && close == open + 1) {
         return None;
     }
     let after = close + 1;
-    if chars.get(after) == Some(&'(') {
-        let end = *next_paren.get(after + 1)?;
-        if end == usize::MAX {
-            return None;
-        }
-        Some((open + 1, close, end + 1))
-    } else if chars.get(after) == Some(&'[') {
-        let end = *next_bracket.get(after + 1)?;
-        if end == usize::MAX {
-            return None;
-        }
-        Some((open + 1, close, end + 1))
-    } else {
-        None
+    if chars.get(after) != Some(&'(') {
+        return None;
     }
+    let end = *next_paren.get(after + 1)?;
+    if end == usize::MAX
+        || end == after + 1
+        || chars.get(after + 1).is_some_and(|c| c.is_whitespace())
+        || chars.get(end - 1).is_some_and(|c| c.is_whitespace())
+    {
+        return None;
+    }
+    Some((open + 1, close, end + 1))
 }
 
 fn decode_entity(name: &str) -> Option<String> {
@@ -587,7 +853,7 @@ pub fn plain_text(text: &str) -> String {
                 }
             }
             '!' if chars.get(i + 1) == Some(&'[') => {
-                match link_span(&chars, i + 1, &next_bracket, &next_paren) {
+                match link_span(&chars, i + 1, &next_bracket, &next_paren, true) {
                     Some((start, end, after)) => {
                         let inner: String = chars[start..end].iter().collect();
                         out.push_str(&plain_text(&inner));
@@ -599,7 +865,7 @@ pub fn plain_text(text: &str) -> String {
                     }
                 }
             }
-            '[' => match link_span(&chars, i, &next_bracket, &next_paren) {
+            '[' => match link_span(&chars, i, &next_bracket, &next_paren, false) {
                 Some((start, end, after)) => {
                     let inner: String = chars[start..end].iter().collect();
                     out.push_str(&plain_text(&inner));
@@ -966,5 +1232,154 @@ mod tests {
             "Demo and Strong and foo_bar"
         );
         assert_eq!(plain_text("use `a ``b`` c` now"), "use a ``b`` c now");
+    }
+
+    #[test]
+    fn emphasis_markers_in_link_and_image_attributes_stay_literal() {
+        assert_eq!(
+            inline("[x](https://ex.com/*a*/b)"),
+            r#"<a href="https://ex.com/*a*/b">x</a>"#
+        );
+        assert_eq!(
+            inline("[x](https://ex.com/~a~b)"),
+            r#"<a href="https://ex.com/~a~b">x</a>"#
+        );
+        assert_eq!(
+            inline("![alt](https://ex.com/*i*.png)"),
+            r#"<img src="https://ex.com/*i*.png" alt="alt" style="max-width:100%;height:auto">"#
+        );
+        assert_eq!(
+            inline("[x](https://e.com \"a *b* c\")"),
+            r#"<a href="https://e.com" title="a *b* c">x</a>"#
+        );
+        assert_eq!(
+            inline("![a *b* c](https://e.com/i.png)"),
+            r#"<img src="https://e.com/i.png" alt="a *b* c" style="max-width:100%;height:auto">"#
+        );
+        assert_eq!(
+            inline("[x](https://e.com \"a ~~b~~ c\")"),
+            r#"<a href="https://e.com" title="a ~~b~~ c">x</a>"#
+        );
+        assert_eq!(
+            inline("[**bold**](https://e.com)"),
+            r#"<a href="https://e.com"><strong>bold</strong></a>"#
+        );
+        assert_eq!(
+            inline("[a _b_ c](https://e.com)"),
+            r#"<a href="https://e.com">a <em>b</em> c</a>"#
+        );
+        assert_eq!(
+            inline("[`foo()`](https://example.com)"),
+            r#"<a href="https://example.com"><code>foo()</code></a>"#
+        );
+        assert_eq!(
+            inline("[![Badge](https://example.com/b.svg)](https://example.com/target)"),
+            r#"<a href="https://example.com/target"><img src="https://example.com/b.svg" alt="Badge" style="max-width:100%;height:auto"></a>"#
+        );
+        assert_eq!(
+            inline("[x](https://a.com/&lt;https://b.com**&gt;)"),
+            r#"<a href="https://a.com/&lt;https://b.com**&gt;">x</a>"#
+        );
+        assert_eq!(inline("[x](javascript:*a*)"), "x");
+        assert_eq!(inline("[**x**](javascript:alert)"), "<strong>x</strong>");
+        assert_eq!(inline("![**x**](javascript:alert)"), "<strong>x</strong>");
+    }
+
+    #[test]
+    fn angle_autolinks_keep_stars_and_tildes_in_url_and_label() {
+        assert_eq!(
+            inline("<https://a**b**>"),
+            r#"<a href="https://a**b**">https://a**b**</a>"#
+        );
+        assert_eq!(
+            inline("<https://a~~b~~>"),
+            r#"<a href="https://a~~b~~">https://a~~b~~</a>"#
+        );
+        assert_eq!(
+            inline("<https://a~b~>"),
+            r#"<a href="https://a~b~">https://a~b~</a>"#
+        );
+        assert_eq!(
+            inline("<https://a*b*>"),
+            r#"<a href="https://a*b*">https://a*b*</a>"#
+        );
+        assert_eq!(
+            inline("`<https://a**b**>`"),
+            "<code>&lt;https://a**b**&gt;</code>"
+        );
+        assert_eq!(
+            inline("[<https://a**b**>](https://x.com)"),
+            r#"<a href="https://x.com">&lt;https://a**b**&gt;</a>"#
+        );
+        assert_eq!(
+            inline("<javascript:alert(1)>"),
+            "&lt;javascript:alert(1)&gt;"
+        );
+        assert_eq!(inline("<data:text/html,x>"), "&lt;data:text/html,x&gt;");
+        assert_eq!(inline("<vbscript:msgbox(1)>"), "&lt;vbscript:msgbox(1)&gt;");
+        let refused = inline("<javascript:*a*>");
+        assert!(!refused.contains("<a "), "{}", refused);
+        assert!(refused.starts_with("&lt;javascript:"), "{}", refused);
+        let quoted = inline("<https://a\"onmouseover=\"b>");
+        assert!(!quoted.contains("\"onmouseover"), "{}", quoted);
+        assert!(quoted.starts_with("<a href=\"https://a&quot;onmouseover=&quot;b\">"));
+        assert!(!inline("**<https://example.com>**").contains("&lt;"));
+    }
+
+    #[test]
+    fn angle_autolink_protection_stays_linear_on_long_lines() {
+        let opens = "<".repeat(20_000);
+        assert_eq!(inline(&opens), "&lt;".repeat(20_000));
+
+        let repeated = "<x ".repeat(8_000);
+        assert_eq!(inline(&repeated), "&lt;x ".repeat(8_000));
+
+        let closed = format!("{}>", "<".repeat(20_000));
+        assert_eq!(inline(&closed), format!("{}&gt;", "&lt;".repeat(20_000)));
+
+        let no_close = "<http://a ".repeat(10_000);
+        assert_eq!(inline(&no_close), "&lt;http://a ".repeat(10_000));
+
+        let far_close = format!("{} &gt;", "<https://".repeat(2_000));
+        assert_eq!(
+            inline(&far_close),
+            format!("{} &gt;", "&lt;https://".repeat(2_000))
+        );
+
+        assert_eq!(
+            inline("<https://a**b**>"),
+            r#"<a href="https://a**b**">https://a**b**</a>"#
+        );
+    }
+
+    #[test]
+    fn angle_autolinks_protect_only_the_matched_candidate_span() {
+        assert_eq!(
+            inline("<x *em* <https://example.com>"),
+            "&lt;x <em>em</em> <a href=\"https://example.com\">https://example.com</a>"
+        );
+        assert_eq!(
+            inline("<x **bold** ~gone~ <https://a**b**>"),
+            "&lt;x <strong>bold</strong> <del>gone</del> <a href=\"https://a**b**\">https://a**b**</a>"
+        );
+        assert_eq!(
+            inline("<i *em* <a@b.com>"),
+            "&lt;i <em>em</em> <a href=\"mailto:a@b.com\">a@b.com</a>"
+        );
+        assert_eq!(
+            inline("<https://a**b**>"),
+            r#"<a href="https://a**b**">https://a**b**</a>"#
+        );
+    }
+
+    #[test]
+    fn plain_text_link_and_image_forms_match_the_renderer() {
+        assert_eq!(plain_text("[](https://e.com)"), "[](https://e.com)");
+        assert_eq!(plain_text("[text][ref]"), "[text][ref]");
+        assert_eq!(plain_text("[text]()"), "[text]()");
+        assert_eq!(plain_text("[text]( )"), "[text]( )");
+        assert_eq!(plain_text("[text](url)"), "text");
+        assert_eq!(plain_text("![](i.png)"), "");
+        assert_eq!(plain_text("![alt](i.png)"), "alt");
     }
 }

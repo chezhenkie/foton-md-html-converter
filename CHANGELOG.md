@@ -45,6 +45,16 @@ All notable changes to this project are documented in this file. The format foll
 - Front matter: every line between the fences must be YAML-shaped with at least
   one `key:` line, so a leading `---` around `https://...` or prose is a
   horizontal rule instead of swallowing the content.
+- Lists: nested list parsing and rendering no longer scale cubically or recurse
+  by nesting depth, so deeply nested lists stay fast.
+- Inline formatting: emphasis and strikethrough markers in link and image URLs,
+  titles and alt text stay literal instead of rendering markup into
+  attributes.
+- Inline formatting: angle autolinks containing `*` or `~` stay links, with
+  emphasis characters protected before emphasis and scriptable schemes still
+  refused.
+- Headings: plain-text extraction and heading slugs match rendered inline
+  output for empty-label links and reference-style link forms.
 
 ## [1.10.2]
 
