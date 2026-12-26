@@ -14,7 +14,7 @@ fn title_for(filename: &str) -> Option<&str> {
     }
 }
 
-pub fn convert_file(md_file: &Path, kicker: Option<&str>) -> Result<(), String> {
+pub fn render_file(md_file: &Path, kicker: Option<&str>) -> Result<String, String> {
     let md = fs::read_to_string(md_file)
         .map_err(|e| format!("Failed to read {}: {}", md_file.display(), e))?;
 
@@ -40,8 +40,17 @@ pub fn convert_file(md_file: &Path, kicker: Option<&str>) -> Result<(), String> 
         used_ids.insert(crate::parser::markdown::heading_anchor(title_text));
     }
     let body_html = crate::parser::markdown::md_to_html_with_used_ids(&body_md, &mut used_ids);
-    let page =
-        crate::html::builder::build_page(&title, doc_title.as_deref(), &lede, &body_html, kicker);
+    Ok(crate::html::builder::build_page(
+        &title,
+        doc_title.as_deref(),
+        &lede,
+        &body_html,
+        kicker,
+    ))
+}
+
+pub fn convert_file(md_file: &Path, kicker: Option<&str>) -> Result<(), String> {
+    let page = render_file(md_file, kicker)?;
 
     let out_file = md_file.with_extension("html");
     fs::write(&out_file, page)

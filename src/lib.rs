@@ -3,6 +3,7 @@ pub mod html;
 pub mod io;
 pub mod js;
 pub mod parser;
+pub mod view;
 
 #[macro_export]
 macro_rules! out {

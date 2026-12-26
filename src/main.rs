@@ -1,7 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use clap::Parser;
-use foton_md_html_converter::{err, out};
+use foton_md_html_converter::{err, out, view};
 use std::path::{Path, PathBuf};
 use std::process;
 
@@ -9,7 +9,7 @@ use std::process;
 #[command(
     name = "foton-md-html-converter-x64",
     about = "Convert markdown to styled HTML",
-    long_about = "HTML always lands in the same directory as its source .md file."
+    long_about = "HTML lands in the same directory as its source .md file, except in view mode (--view or 1.txt next to the exe) where pages open in the default browser from a temporary file."
 )]
 struct Args {
     #[arg(
@@ -21,12 +21,31 @@ struct Args {
     #[arg(long, help = "Kicker text shown above the title on each page")]
     kicker: Option<String>,
 
+    #[arg(
+        long,
+        help = "View mode: convert ONE .md/.txt file or folder and open the pages in the default browser, saving no HTML beside the source. Also always on when 1.txt sits next to the exe."
+    )]
+    view: bool,
+
     /// Files and/or folders to convert (used by drag-and-drop onto the exe)
     #[arg(
         value_name = "PATH",
         help = "Files and/or folders to convert (drag-and-drop passes plain paths). Validated for .md/.txt; directories are scanned like --target."
     )]
     files: Vec<PathBuf>,
+}
+
+fn view_usage_error(args: &Args) -> Option<&'static str> {
+    if args.target.is_some() {
+        return Some("view mode takes a single positional path, not --target");
+    }
+    if args.kicker.is_some() {
+        return Some("--kicker cannot be used in view mode");
+    }
+    if args.files.len() != 1 {
+        return Some("view mode requires exactly one path");
+    }
+    None
 }
 
 fn convert_directory(dir: &Path, kicker: Option<&str>) {
@@ -127,6 +146,20 @@ fn convert_paths(paths: &[PathBuf], kicker: Option<&str>) {
 fn main() {
     let args = Args::parse();
 
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let view_mode = args.view || exe_dir.as_deref().is_some_and(view::marker_present);
+    if view_mode {
+        if let Some(message) = view_usage_error(&args) {
+            err!("Error: {}", message);
+            process::exit(2);
+        }
+        let code = view::run_view(&args.files[0], &view::ViewEnv::production(exe_dir));
+        process::exit(code);
+    }
+    view::sweep::startup_sweep();
+
     let kicker = args.kicker.as_deref();
 
     if !args.files.is_empty() {
@@ -174,5 +207,58 @@ fn main() {
             let cwd = std::env::current_dir().expect("Failed to get current directory");
             convert_directory(&cwd, kicker);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &[&str]) -> Args {
+        Args::try_parse_from(
+            std::iter::once("foton-md-html-converter-x64").chain(args.iter().copied()),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn view_accepts_exactly_one_path() {
+        let file = parse(&["--view", "notes.md"]);
+        assert!(file.view);
+        assert_eq!(file.files, vec![PathBuf::from("notes.md")]);
+        assert!(view_usage_error(&file).is_none());
+
+        let folder = parse(&["--view", "docs/"]);
+        assert!(view_usage_error(&folder).is_none());
+    }
+
+    #[test]
+    fn view_rejects_missing_path_and_extra_configuration() {
+        for argv in [
+            vec!["--view"],
+            vec!["--view", "--target", "notes.md"],
+            vec!["--view", "--kicker", "K", "notes.md"],
+            vec!["--view", "a.md", "b.md"],
+        ] {
+            let args = parse(&argv);
+            assert!(
+                view_usage_error(&args).is_some(),
+                "expected usage error for {argv:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn normal_mode_parse_is_unchanged() {
+        let args = parse(&["--target", "notes.md", "--kicker", "K"]);
+        assert!(!args.view);
+        assert_eq!(args.target, Some(PathBuf::from("notes.md")));
+        assert_eq!(args.kicker.as_deref(), Some("K"));
+        assert!(args.files.is_empty());
+    }
+
+    #[test]
+    fn unknown_flag_is_rejected_by_clap() {
+        assert!(Args::try_parse_from(["prog", "--nope"]).is_err());
     }
 }
