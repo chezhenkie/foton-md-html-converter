@@ -666,8 +666,8 @@ pre code{background:none;color:inherit;border:0;padding:0}
     <h1 id="markdown-to-stylecss-html-translate----v7-reference">markdown-to-stylecss-html-translate -- v7 Reference</h1>
   </header>
   <main>
-<div class="callout"><p>Tool: <code>foton-md-html-converter-x64</code></p></div>
-<div class="callout"><p>Converts Markdown/text files into styled, self-contained HTML pages <strong>in the same folder as each source</strong>.</p></div>
+<div class="callout"><p>Tool: <code>foton-md-html-converter-x64</code>
+Converts Markdown/text files into styled, self-contained HTML pages <strong>in the same folder as each source</strong>.</p></div>
 <h2 id="1-overview"><span class="num">1</span>1. Overview</h2>
 <div class="rule"></div>
 <p>A Rust CLI that reads Markdown (<code>.md</code>) or plain text (<code>.txt</code>) and writes a styled HTML page for each source. Each output page is fully self-contained (all CSS and JS inlined, no external dependencies) and embeds the <strong>toolbar + theme engine</strong> from <code>html-style-css-specsheet.md</code>:</p>
@@ -705,7 +705,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <li><strong>File</strong> (e.g. <code>C:\docs\notes.md</code>) -&gt; only that one file is converted; its HTML is written into the same folder.</li>
 <li><strong>Folder</strong> (e.g. <code>C:\docs\</code> or <code>c:\docs</code>) -&gt; every <code>.md</code> and <code>.txt</code> in that folder is converted, each HTML written beside its source.</li>
 <li><strong>Nonexistent path</strong> -&gt; clear error and the script exits without converting anything.</li>
-<li>**Existing file that is not <code>.md</code> or <code>.txt</code>** -&gt; clear error and the script exits without converting anything.</li>
+<li><strong>Existing file that is not <code>.md</code> or <code>.txt</code></strong> -&gt; clear error and the script exits without converting anything.</li>
 </ul>
 <h3 id="drag-and-drop-path-rules">Drag-and-drop (<code>PATH...</code>) rules</h3>
 <p>Dropping files or folders onto the exe passes each item as a bare quoted path:</p>
@@ -718,13 +718,18 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <h2 id="4-markdown-features"><span class="num">4</span>4. Markdown features</h2>
 <div class="rule"></div>
 <table><thead><tr><th>Syntax</th><th>Output</th></tr></thead><tbody>
-<tr><td><code># ... ######</code></td><td>Headings (h2 gets auto-numbered section counters)</td></tr>
-<tr><td><code>**bold**</code> / <code>*italic*</code> / <code>***both***</code></td><td><code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, combined</td></tr>
-<tr><td>`<code> </code>code<code> </code>`</td><td>Inline <code>&lt;code&gt;</code></td></tr>
-<tr><td>```<code> </code>`<code>lang ... </code>`<code> </code>```</td><td>Fenced code block with optional escaped language class</td></tr>
-<tr><td><code>[text](url)</code></td><td>Anchor link; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> URLs render as plain text</td></tr>
-<tr><td>`\</td><td>... \</td><td>... \</td><td>`</td><td>Table; a leading separator row is skipped and the next row is the header</td></tr>
-<tr><td><code>- item</code> / <code>* item</code> / <code>1. item</code></td><td>Unordered / ordered list</td></tr>
+<tr><td><code># ... ######</code> / <code>===</code> / <code>---</code> underlines</td><td>Headings (h2 gets auto-numbered section counters; closing <code>#</code> markers are stripped)</td></tr>
+<tr><td><code>**bold**</code> / <code>*italic*</code> / <code>***both***</code> / <code>__bold__</code> / <code>_italic_</code> / <code>___both___</code></td><td><code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, combined; underscore emphasis keeps snake_case literal</td></tr>
+<tr><td><code>~~strike~~</code> / <code>~strike~</code></td><td><code>&lt;del&gt;</code></td></tr>
+<tr><td><code>`code`</code> / <code>``code with ` tick``</code></td><td>Inline <code>&lt;code&gt;</code>; longer backtick runs wrap code containing backticks</td></tr>
+<tr><td><code>```lang ... ```</code> / <code>~~~lang ... ~~~</code> / 4-space indented block</td><td>Code block with optional escaped language class; closing fences match character and length</td></tr>
+<tr><td><code>[text](url)</code> / <code>[text](url &quot;title&quot;)</code></td><td>Anchor link; balanced parentheses in URLs and titles work; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> URLs render as plain text; code spans work in the label</td></tr>
+<tr><td><code>![alt](url)</code> / <code>[![alt](img)](target)</code></td><td>Image scaled to the content width, linked image</td></tr>
+<tr><td><code>&lt;https://example.com&gt;</code> / <code>&lt;user@example.com&gt;</code></td><td>Autolinks</td></tr>
+<tr><td><code>\*</code> and other <code>\</code> + punctuation</td><td>Escaped punctuation renders literally</td></tr>
+<tr><td><code>&amp;amp;</code> / <code>&amp;mdash;</code> / <code>&amp;#169;</code></td><td>Character references decoded in prose, literal in code spans</td></tr>
+<tr><td><code>| ... | ... |</code>, outer pipes optional</td><td>Table; alignment markers set <code>align</code>; escaped <code>|</code> stays in its cell; a leading separator row is skipped and the next row is the header</td></tr>
+<tr><td><code>- item</code> / <code>* item</code> / <code>+ item</code> / <code>1. item</code> / <code>1) item</code></td><td>Unordered / ordered list; first number sets <code>&lt;ol start&gt;</code>; <code>- [ ]</code> / <code>- [x]</code> render checkboxes</td></tr>
 <tr><td><code>&gt; quote</code></td><td>Callout blockquote</td></tr>
 <tr><td><code>---</code> / <code>***</code> / <code>___</code></td><td>Horizontal rule (consumed, not rendered)</td></tr>
 <tr><td><code>--- ... ---</code> at file start</td><td>YAML front matter, skipped; a <code>lede:</code> line becomes the lede; a leading BOM is ignored and CRLF input behaves like LF</td></tr>
@@ -753,7 +758,7 @@ foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&q
 <li><strong>Same-folder output</strong> -- each <code>.html</code> file is written next to its source file (<code>.md</code> or <code>.txt</code>); there is no output-directory option.</li>
 <li><strong>Document title</strong> -- a <code>#</code> heading that is the first non-empty line (after any front matter) becomes the <code>&lt;title&gt;</code> and the header <code>&lt;h1&gt;</code> and is removed from the body; without one the file stem is the tab title, except six hard-coded file names that carry their own titles (<code>title_for()</code> in <code>src/io/convert.rs</code>).</li>
 <li><strong>Heading anchors</strong> -- every heading carries an <code>id</code> slug computed GitHub-style from its source text (lowercase, punctuation dropped so <code>5.1</code> becomes <code>51</code>, spaces become hyphens), excluding the injected section number; repeated headings get <code>-1</code>, <code>-2</code> suffixes and an explicit <code>id</code>/<code>name</code> attribute in the source heading wins. In-page <code>href=&quot;#...&quot;</code> contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.</li>
-<li><strong>Nested lists</strong> -- indented items render as a nested list inside their parent item; flat lists keep their previous markup.</li>
+<li><strong>Lists</strong> -- indented items render as a nested list inside their parent item; flat lists keep their previous markup. Indented continuation lines belong to the item: a heading on the marker line (<code>- #### Title</code>), a paragraph or a fenced block after a blank line renders inside the <code>&lt;li&gt;</code>, wrapped lines inside an item stay one paragraph, and blank lines between items keep one list.</li>
 <li><strong>Self-contained</strong> -- each HTML file includes all CSS and JS inline; no external dependencies.</li>
 <li><strong>Ten themes</strong> -- five dark and five light, picked by name from the single <code>theme</code> menu, which has a divider between the dark and light groups; print friendly is the light theme <code>print</code>. Harbor carries the moon icon and vercel the sun icon; picking a name applies it and switches to that mode.</li>
 <li><strong>Compact toolbar</strong> -- 24px fixed bar with go back at the left, then mode switch, font switch, theme foldout, standalone brightness slider and adjust foldout (sat, bold, size). There are no divider bars. It wraps to two rows at 780px and below, where the foldouts open below the bar.</li>
@@ -813,9 +818,9 @@ foton-md-html-converter-x64 &quot;C:\docs\notes.md&quot; &quot;C:\docs\archive&q
 <li>Rust port complete and functional</li>
 <li>CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)</li>
 <li>Conversion tested; output matches the original Python v7 behavior</li>
-<li>The ASCII diagram feature and the <code> </code>`<code>svg </code> fence special case were removed;</li>
+<li>The ASCII diagram feature and the <code>```svg</code> fence special case were removed;
+<code>```svg</code> blocks render as plain escaped code blocks like any other language</li>
 </ul>
-<p><code> </code>`<code>svg </code> blocks render as plain escaped code blocks like any other language</p>
 <h3 id="windows-exe-metadata">Windows exe metadata</h3>
 <p>The Windows <code>.exe</code> includes a VERSIONINFO resource that populates the Details tab in File Properties (company, product name, version, copyright, file description). This is a PE format feature -- Linux ELF binaries have no equivalent.</p>
 <p>The resource is embedded at build time by <code>src/build.rs</code> using the <code>winresource</code> crate. On the Windows GNU target, <code>winresource</code> calls <code>x86_64-w64-mingw32-windres</code> from the MinGW toolchain in WSL; on the MSVC targets it uses the Windows SDK resource compiler, including the ARM64 build. The Linux and macOS builds skip this step, and the product and original filename follow the target architecture.</p>

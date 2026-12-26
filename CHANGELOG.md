@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.10.3]
+
+### Fixed
+
+- List items with block content: a heading on the marker line (`- #### Title`),
+  paragraphs, fenced code and nested lists indented under an item render inside
+  the `<li>` instead of printing the markers raw or splitting the list; blank
+  lines between items keep one list, wrapped lines inside an item form one
+  paragraph, and indented nested lists no longer drop later items.
+- Inline parsing: underscore emphasis and strong (`_em_`, `__strong__`) with
+  word boundaries, strikethrough (`~~x~~`, `~x~`), backslash escapes,
+  character references decoded in prose, multi-backtick code spans, formatting
+  and links wrapping code spans, images and linked images, angle autolinks,
+  link titles, and balanced parentheses in URLs.
+- Headings: closing ATX `#` markers are stripped from text and slug; setext
+  headings (`===` and `---` underlines) are supported.
+- Code blocks: tilde fences, matching closing character and length, the first
+  word of the info string as the language class, and 4-space indented blocks.
+- Lists: `+` bullets, `1)` ordered markers, `<ol start>` from the first number,
+  `- [ ]` / `- [x]` task checkboxes, marker changes starting a new list, and
+  lazy continuation lines staying in the item.
+- Tables: alignment markers set `align`, escaped `\|` stays in its cell, and
+  outer pipes are optional.
+- Blockquotes: consecutive `>` lines form one callout, with blank `>` lines
+  separating paragraphs.
+- Front matter: a leading `---` with no YAML key before the closing fence is
+  treated as a horizontal rule instead of swallowing the content.
+
 ## [1.10.2]
 
 ### Fixed

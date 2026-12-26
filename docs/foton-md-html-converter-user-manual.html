@@ -677,39 +677,35 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <p>and drop them onto the converter executable.</p>
 <ul>
 <li>Every dropped file gets its own HTML page beside it.</li>
-<li>A dropped folder converts every <code>.md</code> / <code>.txt</code> file inside it (that folder</li>
+<li>A dropped folder converts every <code>.md</code> / <code>.txt</code> file inside it (that folder
+only, no subfolders).</li>
+<li>A bad item (wrong file type, missing file, empty folder) is skipped; the
+rest still convert. On Windows no window or text appears; on Linux and
+macOS errors are printed to the terminal.</li>
+<li>The drag-and-drop mode cannot pass a kicker label; use the command line if
+you want one.</li>
 </ul>
-<p>only, no subfolders).</p>
-<ul>
-<li>A bad item (wrong file type, missing file, empty folder) is skipped; the</li>
-</ul>
-<p>rest still convert. On Windows no window or text appears; on Linux and</p>
-<p>macOS errors are printed to the terminal.</p>
-<ul>
-<li>The drag-and-drop mode cannot pass a kicker label; use the command line if</li>
-</ul>
-<p>you want one.</p>
 <h2 id="double-click"><span class="num">2</span>Double-click</h2>
 <div class="rule"></div>
 <p>Double-clicking the exe converts every <code>.md</code> and <code>.txt</code> file in the current</p>
-<p>folder, which Explorer sets to the folder holding the exe. Handy for keeping the exe in your documents folder</p>
-<p>and dropping fresh notes next to it.</p>
+<p>folder, which Explorer sets to the folder holding the exe. Handy for keeping</p>
+<p>the exe in your documents folder and dropping fresh notes next to it.</p>
 <h2 id="command-line"><span class="num">3</span>Command line</h2>
 <div class="rule"></div>
 <p>The Windows builds are windowless GUI programs: they open no console and print</p>
 <p>nothing in any mode. The Linux and macOS builds are normal terminal tools and</p>
 <p>print progress and error lines. All set an exit code scripts can read: 0 when</p>
 <p>everything converted, 1 when a conversion failed and 2 on an argument error.</p>
-<p>foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]</p>
+<pre><code>foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]</code></pre>
 <table><thead><tr><th>Argument</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>PATH...</code></td><td>One or more files and/or folders to convert (same as drag-and-drop).</td></tr>
 <tr><td><code>--target &lt;path&gt;</code></td><td>Convert one file or one folder. Cannot be combined with <code>PATH...</code>.</td></tr>
 <tr><td><code>--kicker &lt;text&gt;</code></td><td>Small label shown above the document body, e.g. <code>--kicker &quot;Product Docs&quot;</code>.</td></tr>
 </tbody></table>
 <p>With no arguments at all, the current folder is converted. Examples:</p>
-<p>foton-md-html-converter-x64 --target C:\docs\notes.md</p>
-<p>foton-md-html-converter-x64 --target C:\docs --kicker &quot;Manual&quot;</p>
-<p>foton-md-html-converter-x64 &quot;C:\a.md&quot; &quot;C:\b.txt&quot; &quot;C:\archive&quot;</p>
+<pre><code>foton-md-html-converter-x64 --target C:\docs\notes.md
+foton-md-html-converter-x64 --target C:\docs --kicker &quot;Manual&quot;
+foton-md-html-converter-x64 &quot;C:\a.md&quot; &quot;C:\b.txt&quot; &quot;C:\archive&quot;</code></pre>
 <h2 id="the-page-it-produces"><span class="num">4</span>The page it produces</h2>
 <div class="rule"></div>
 <p>Open the generated <code>.html</code> file in any browser. A <code>#</code> heading that is the</p>
@@ -719,38 +715,28 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <p>carry their own titles. The page has a fixed toolbar: <code>go back</code> at the far left, the other controls</p>
 <p>packed at the top right, with no divider bars between controls.</p>
 <ul>
-<li><strong>Back</strong> - returns to the page you came from; grey when this tab has no</li>
+<li><strong>Back</strong> - returns to the page you came from; grey when this tab has no
+earlier page.</li>
+<li><strong>Mode toggle</strong> - switches the page between light and dark. On load the
+page follows your system preference, unless the address carries a theme
+query such as <code>?mode=dark&amp;dark=harbor&amp;light=orng</code>.</li>
+<li><strong>Font toggle</strong> - switches body and headings between serif and sans-serif.
+Every theme starts sans; code stays monospace and tables stay sans-serif;
+lede, emphasis and callouts are serif italic. Geist and Geist Mono are
+embedded in the page; the serif switch uses the OS serif stack.</li>
+<li><strong>Theme foldout</strong> - the <code>theme</code> menu lists <code>print friendly</code> at the top with
+its printer icon, a divider, then harbor (moon icon), github, solarized,
+oledblack, ayu, a divider, then vercel (sun icon), tokyonight, cursor and
+orng. Dark opens on harbor and light on vercel. Picking a name applies it
+and switches to that mode. <code>print friendly</code> is the light theme <code>print</code>, a
+normal theme with white paper and black ink.</li>
+<li><strong>Brightness slider</strong> - standalone in the bar, seven steps from -3 to +3.
+It shifts the current palette only.</li>
+<li><strong>Adjust foldout</strong> - groups saturation (<code>sat</code>, -3 to +3), boldness (<code>bold</code>,
+200 to 700, step 10) and size (12.25 to 20, step 0.25). Boldness sets body
+and heading weight while <code>h3</code>, <code>strong</code> and table headers stay 200 heavier
+(capped at 900); size scales content type and leaves the toolbar fixed.</li>
 </ul>
-<p>earlier page.</p>
-<ul>
-<li><strong>Mode toggle</strong> - switches the page between light and dark. On load the</li>
-</ul>
-<p>page follows your system preference, unless the address carries a theme</p>
-<p>query such as <code>?mode=dark&amp;dark=harbor&amp;light=orng</code>.</p>
-<ul>
-<li><strong>Font toggle</strong> - switches body and headings between serif and sans-serif.</li>
-</ul>
-<p>Every theme starts sans; code stays monospace and tables stay sans-serif;</p>
-<p>lede, emphasis and callouts are serif italic. Geist and Geist Mono are</p>
-<p>embedded in the page; the serif switch uses the OS serif stack.</p>
-<ul>
-<li><strong>Theme foldout</strong> - the <code>theme</code> menu lists <code>print friendly</code> at the top with</li>
-</ul>
-<p>its printer icon, a divider, then harbor (moon icon), github, solarized,</p>
-<p>oledblack, ayu, a divider, then vercel (sun icon), tokyonight, cursor and</p>
-<p>orng. Dark opens on harbor and light on vercel. Picking a name applies it</p>
-<p>and switches to that mode. <code>print friendly</code> is the light theme <code>print</code>, a</p>
-<p>normal theme with white paper and black ink.</p>
-<ul>
-<li><strong>Brightness slider</strong> - standalone in the bar, seven steps from -3 to +3.</li>
-</ul>
-<p>It shifts the current palette only.</p>
-<ul>
-<li><strong>Adjust foldout</strong> - groups saturation (<code>sat</code>, -3 to +3), boldness (<code>bold</code>,</li>
-</ul>
-<p>200 to 700, step 10) and size (12.25 to 20, step 0.25). Boldness sets body</p>
-<p>and heading weight while <code>h3</code>, <code>strong</code> and table headers stay 200 heavier</p>
-<p>(capped at 900); size scales content type and leaves the toolbar fixed.</p>
 <p>These choices are per view; the page stores nothing on your computer. A mode</p>
 <p>or theme pick rewrites the current history entry, so Back and a reload keep</p>
 <p>it. Boldness and size also travel in the address and in every local <code>.html</code></p>
@@ -780,25 +766,22 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <h2 id="good-to-know"><span class="num">7</span>Good to know</h2>
 <div class="rule"></div>
 <ul>
-<li>Input formats: <code>.md</code> and <code>.txt</code> only, and only in the folder you point at;</li>
+<li>Input formats: <code>.md</code> and <code>.txt</code> only, and only in the folder you point at;
+subfolders are not scanned.</li>
+<li>Markdown support includes headings (numbered sections; every heading carries
+a slug id, so contents and other in-page links resolve), bold, italic,
+strikethrough, code, links, images, autolinks, tables, lists (indented items
+nest inside their parent item and keep their indented headings, paragraphs
+and code inside the item; blank lines between items keep one list), quotes,
+task checkboxes, backslash escapes, character references, and fenced or
+4-space indented code blocks (the fence language is escaped; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> links render as plain text).</li>
+<li>Output never overwrites anything except the <code>.html</code> file with the same name
+as its source.</li>
+<li>Pages are independent. A file converted later joins an existing folder
+without touching the rest; link it from the index or from another page and
+that link carries the theme state plus boldness and size. A page converted
+before the theme query existed ignores it and needs one reconversion.</li>
 </ul>
-<p>subfolders are not scanned.</p>
-<ul>
-<li>Markdown support includes headings (numbered sections; every heading carries</li>
-</ul>
-<p>a slug id, so contents and other in-page links resolve), bold, italic, code,</p>
-<p>links, tables, lists (indented items nest inside their parent item), quotes,</p>
-<p>and fenced code blocks (the fence language is escaped; <code>javascript:</code>, <code>data:</code> and <code>vbscript:</code> links render as plain text).</p>
-<ul>
-<li>Output never overwrites anything except the <code>.html</code> file with the same name</li>
-</ul>
-<p>as its source.</p>
-<ul>
-<li>Pages are independent. A file converted later joins an existing folder</li>
-</ul>
-<p>without touching the rest; link it from the index or from another page and</p>
-<p>that link carries the theme state plus boldness and size. A page converted</p>
-<p>before the theme query existed ignores it and needs one reconversion.</p>
   </main>
 </div>
 <script>const ThemeEngine=(function(){

@@ -112,9 +112,12 @@ typography print as selected. To print a white sheet with black ink, pick
 - Input formats: `.md` and `.txt` only, and only in the folder you point at;
   subfolders are not scanned.
 - Markdown support includes headings (numbered sections; every heading carries
-  a slug id, so contents and other in-page links resolve), bold, italic, code,
-  links, tables, lists (indented items nest inside their parent item), quotes,
-  and fenced code blocks (the fence language is escaped; `javascript:`, `data:` and `vbscript:` links render as plain text).
+  a slug id, so contents and other in-page links resolve), bold, italic,
+  strikethrough, code, links, images, autolinks, tables, lists (indented items
+  nest inside their parent item and keep their indented headings, paragraphs
+  and code inside the item; blank lines between items keep one list), quotes,
+  task checkboxes, backslash escapes, character references, and fenced or
+  4-space indented code blocks (the fence language is escaped; `javascript:`, `data:` and `vbscript:` links render as plain text).
 - Output never overwrites anything except the `.html` file with the same name
   as its source.
 - Pages are independent. A file converted later joins an existing folder

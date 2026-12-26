@@ -67,13 +67,18 @@ Dropping files or folders onto the exe passes each item as a bare quoted path:
 
 | Syntax | Output |
 |---|---|
-| `# ... ######` | Headings (h2 gets auto-numbered section counters) |
-| `**bold**` / `*italic*` / `***both***` | `<strong>`, `<em>`, combined |
-| `` `code` `` | Inline `<code>` |
-| ```` ```lang ... ``` ```` | Fenced code block with optional escaped language class |
-| `[text](url)` | Anchor link; `javascript:`, `data:` and `vbscript:` URLs render as plain text |
-| `\| ... \| ... \|` | Table; a leading separator row is skipped and the next row is the header |
-| `- item` / `* item` / `1. item` | Unordered / ordered list |
+| `# ... ######` / `===` / `---` underlines | Headings (h2 gets auto-numbered section counters; closing `#` markers are stripped) |
+| `**bold**` / `*italic*` / `***both***` / `__bold__` / `_italic_` / `___both___` | `<strong>`, `<em>`, combined; underscore emphasis keeps snake_case literal |
+| `~~strike~~` / `~strike~` | `<del>` |
+| `` `code` `` / ```` ``code with ` tick`` ```` | Inline `<code>`; longer backtick runs wrap code containing backticks |
+| ```` ```lang ... ``` ```` / `~~~lang ... ~~~` / 4-space indented block | Code block with optional escaped language class; closing fences match character and length |
+| `[text](url)` / `[text](url "title")` | Anchor link; balanced parentheses in URLs and titles work; `javascript:`, `data:` and `vbscript:` URLs render as plain text; code spans work in the label |
+| `![alt](url)` / `[![alt](img)](target)` | Image scaled to the content width, linked image |
+| `<https://example.com>` / `<user@example.com>` | Autolinks |
+| `\*` and other `\` + punctuation | Escaped punctuation renders literally |
+| `&amp;` / `&mdash;` / `&#169;` | Character references decoded in prose, literal in code spans |
+| `\| ... \| ... \|`, outer pipes optional | Table; alignment markers set `align`; escaped `\|` stays in its cell; a leading separator row is skipped and the next row is the header |
+| `- item` / `* item` / `+ item` / `1. item` / `1) item` | Unordered / ordered list; first number sets `<ol start>`; `- [ ]` / `- [x]` render checkboxes |
 | `> quote` | Callout blockquote |
 | `---` / `***` / `___` | Horizontal rule (consumed, not rendered) |
 | `--- ... ---` at file start | YAML front matter, skipped; a `lede:` line becomes the lede; a leading BOM is ignored and CRLF input behaves like LF |
@@ -104,7 +109,7 @@ foton-md-html-converter-x64 "C:\docs\notes.md" "C:\docs\archive" "C:\misc\readme
 - **Same-folder output** -- each `.html` file is written next to its source file (`.md` or `.txt`); there is no output-directory option.
 - **Document title** -- a `#` heading that is the first non-empty line (after any front matter) becomes the `<title>` and the header `<h1>` and is removed from the body; without one the file stem is the tab title, except six hard-coded file names that carry their own titles (`title_for()` in `src/io/convert.rs`).
 - **Heading anchors** -- every heading carries an `id` slug computed GitHub-style from its source text (lowercase, punctuation dropped so `5.1` becomes `51`, spaces become hyphens), excluding the injected section number; repeated headings get `-1`, `-2` suffixes and an explicit `id`/`name` attribute in the source heading wins. In-page `href="#..."` contents links therefore resolve, and headings keep 36px of scroll margin so a jump target clears the fixed toolbar.
-- **Nested lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup.
+- **Lists** -- indented items render as a nested list inside their parent item; flat lists keep their previous markup. Indented continuation lines belong to the item: a heading on the marker line (`- #### Title`), a paragraph or a fenced block after a blank line renders inside the `<li>`, wrapped lines inside an item stay one paragraph, and blank lines between items keep one list.
 - **Self-contained** -- each HTML file includes all CSS and JS inline; no external dependencies.
 - **Ten themes** -- five dark and five light, picked by name from the single `theme` menu, which has a divider between the dark and light groups; print friendly is the light theme `print`. Harbor carries the moon icon and vercel the sun icon; picking a name applies it and switches to that mode.
 - **Compact toolbar** -- 24px fixed bar with go back at the left, then mode switch, font switch, theme foldout, standalone brightness slider and adjust foldout (sat, bold, size). There are no divider bars. It wraps to two rows at 780px and below, where the foldouts open below the bar.

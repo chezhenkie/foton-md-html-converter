@@ -1,24 +1,80 @@
 use regex::{Captures, Regex};
 use std::sync::LazyLock;
 
-static CODE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"`([^`]+)`").unwrap());
 static BOLD_ITALIC_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\*\*\*(.+?)\*\*\*").unwrap());
 static BOLD_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\*\*(.+?)\*\*").unwrap());
 static ITALIC_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\*(.+?)\*").unwrap());
-static LINK_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[([^\]]+)\]\(([^)]+)\)").unwrap());
+static STRIKE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"~~(.+?)~~").unwrap());
+static STRIKE_SINGLE_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"~([^~\s](?:[^~]*?[^~\s])?)~").unwrap());
+static IMAGE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"!\[([^\]]*)\]\(((?:[^()\s]|\([^()]*\))+)(?:\s+(?:&quot;(.*?)&quot;|&#39;(.*?)&#39;))?\)"#,
+    )
+    .unwrap()
+});
+static LINK_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"\[([^\]]+)\]\(((?:[^()\s]|\([^()]*\))+)(?:\s+(?:&quot;(.*?)&quot;|&#39;(.*?)&#39;))?\)"#,
+    )
+    .unwrap()
+});
+static ANGLE_URL_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"&lt;((?:https?|ftp)://[^\s]+?)&gt;").unwrap());
+static ANGLE_EMAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"&lt;([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})&gt;").unwrap()
+});
+
+fn push_escaped(out: &mut String, ch: char) {
+    match ch {
+        '&' => out.push_str("&amp;"),
+        '<' => out.push_str("&lt;"),
+        '>' => out.push_str("&gt;"),
+        '"' => out.push_str("&quot;"),
+        '\'' => out.push_str("&#39;"),
+        _ => out.push(ch),
+    }
+}
 
 pub fn escape_html(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            _ => out.push(ch),
+        push_escaped(&mut out, ch);
+    }
+    out
+}
+
+// Escaped plain text for inline content: character references are decoded the
+// way a browser decodes them for display, then the result is escaped. Runs on
+// masked text (code spans and backslash-escaped characters already replaced by
+// placeholder characters), so those stay literal.
+fn escape_text(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '&' {
+            let semi = (i + 1..chars.len()).take(32).find(|&k| chars[k] == ';');
+            let decoded = semi.and_then(|end| {
+                let name: String = chars[i + 1..end].iter().collect();
+                if name.is_empty() {
+                    None
+                } else {
+                    decode_entity(&name).map(|text| (end, text))
+                }
+            });
+            if let Some((end, text)) = decoded {
+                out.push_str(&escape_html(&text));
+                i = end + 1;
+                continue;
+            }
+            out.push_str("&amp;");
+            i += 1;
+            continue;
         }
+        push_escaped(&mut out, chars[i]);
+        i += 1;
     }
     out
 }
@@ -36,36 +92,251 @@ fn is_scriptable_url(url: &str) -> bool {
     lower.starts_with("javascript:") || lower.starts_with("data:") || lower.starts_with("vbscript:")
 }
 
+fn find_underscore_closer(chars: &[char], mut j: usize, len: usize) -> Option<(usize, usize)> {
+    let mut in_tag = false;
+    while j < chars.len() {
+        let ch = chars[j];
+        if ch == '<' {
+            in_tag = true;
+            j += 1;
+            continue;
+        }
+        if ch == '>' && in_tag {
+            in_tag = false;
+            j += 1;
+            continue;
+        }
+        if !in_tag && ch == '_' {
+            let mut run = 1;
+            while j + run < chars.len() && chars[j + run] == '_' {
+                run += 1;
+            }
+            if run == len {
+                let prev = j.checked_sub(1).and_then(|k| chars.get(k)).copied();
+                let next = chars.get(j + run).copied();
+                let prev_ok = prev.is_some_and(|p| !p.is_whitespace() && p != '_');
+                let next_ok = next.is_none_or(|n| !n.is_alphanumeric() && n != '_');
+                if prev_ok && next_ok {
+                    return Some((j, run));
+                }
+            }
+            j += run;
+            continue;
+        }
+        j += 1;
+    }
+    None
+}
+
+// Underscore emphasis and strong emphasis with word-boundary rules, so
+// snake_case words stay literal. Runs on decorated HTML: tags are copied
+// verbatim and their attribute values are never scanned.
+fn emphasize_underscores(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len() + 16);
+    let mut i = 0;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '<'
+            && let Some(rel) = chars[i..].iter().position(|&c| c == '>')
+        {
+            let end = i + rel + 1;
+            for &c in &chars[i..end] {
+                out.push(c);
+            }
+            i = end;
+            continue;
+        }
+        if ch == '&' && chars.get(i..i + 4) == Some(&['&', 'l', 't', ';']) {
+            let rest = &chars[i + 4..];
+            if let Some(rel) = rest.windows(4).position(|w| w == ['&', 'g', 't', ';']) {
+                let end = i + 4 + rel + 4;
+                for &c in &chars[i..end] {
+                    out.push(c);
+                }
+                i = end;
+                continue;
+            }
+        }
+        if ch == '_' {
+            let mut run = 1;
+            while i + run < chars.len() && chars[i + run] == '_' {
+                run += 1;
+            }
+            let prev = i.checked_sub(1).and_then(|k| chars.get(k)).copied();
+            let next = chars.get(i + run).copied();
+            let prev_ok = prev.is_none_or(|c| !c.is_alphanumeric() && c != '_');
+            let next_ok = next.is_some_and(|c| !c.is_whitespace() && c != '_');
+            if run <= 3
+                && prev_ok
+                && next_ok
+                && let Some((close, close_len)) = find_underscore_closer(&chars, i + run, run)
+            {
+                let (open_tag, close_tag) = match run {
+                    1 => ("<em>", "</em>"),
+                    2 => ("<strong>", "</strong>"),
+                    _ => ("<strong><em>", "</em></strong>"),
+                };
+                let inner: String = chars[i + run..close].iter().collect();
+                out.push_str(open_tag);
+                out.push_str(&emphasize_underscores(&inner));
+                out.push_str(close_tag);
+                i = close + close_len;
+                continue;
+            }
+            for _ in 0..run {
+                out.push('_');
+            }
+            i += run;
+            continue;
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
 fn decorate(text: &str) -> String {
     let text = BOLD_ITALIC_RE.replace_all(text, "<strong><em>$1</em></strong>");
     let text = BOLD_RE.replace_all(&text, "<strong>$1</strong>");
     let text = ITALIC_RE.replace_all(&text, "<em>$1</em>");
-    LINK_RE
-        .replace_all(&text, |caps: &Captures| {
-            if is_scriptable_url(&caps[2]) {
-                caps[1].to_string()
-            } else {
-                format!(r#"<a href="{}">{}</a>"#, &caps[2], &caps[1])
-            }
-        })
+    let text = STRIKE_RE.replace_all(&text, "<del>$1</del>");
+    let text = STRIKE_SINGLE_RE.replace_all(&text, "<del>$1</del>");
+    let text = IMAGE_RE.replace_all(&text, |caps: &Captures| {
+        let alt = &caps[1];
+        let url = &caps[2];
+        if is_scriptable_url(url) {
+            return alt.to_string();
+        }
+        let title = caps.get(3).or_else(|| caps.get(4));
+        let title_attr = match title {
+            Some(title) => format!(r#" title="{}""#, title.as_str()),
+            None => String::new(),
+        };
+        format!(r#"<img src="{url}" alt="{alt}"{title_attr} style="max-width:100%;height:auto">"#)
+    });
+    let text = LINK_RE.replace_all(&text, |caps: &Captures| {
+        if is_scriptable_url(&caps[2]) {
+            return caps[1].to_string();
+        }
+        let title = caps.get(3).or_else(|| caps.get(4));
+        let title_attr = match title {
+            Some(title) => format!(r#" title="{}""#, title.as_str()),
+            None => String::new(),
+        };
+        format!(r#"<a href="{}"{title_attr}>{}</a>"#, &caps[2], &caps[1])
+    });
+    let text = emphasize_underscores(&text);
+    let text = ANGLE_URL_RE.replace_all(&text, r#"<a href="$1">$1</a>"#);
+    ANGLE_EMAIL_RE
+        .replace_all(&text, r#"<a href="mailto:$1">$1</a>"#)
         .to_string()
 }
 
-pub fn inline(text: &str) -> String {
-    let escaped = escape_html(text);
-    let mut out = String::with_capacity(escaped.len());
-    let mut last = 0;
+const TOKEN_FIRST: u32 = 0xE000;
+const TOKEN_LAST: u32 = 0xF8FF;
 
-    for caps in CODE_RE.captures_iter(&escaped) {
-        let span = caps.get(0).unwrap();
-        out.push_str(&decorate(&escaped[last..span.start()]));
-        out.push_str("<code>");
-        out.push_str(&caps[1]);
-        out.push_str("</code>");
-        last = span.end();
+fn store_token(tokens: &mut Vec<String>, html: String) -> Option<char> {
+    let code = TOKEN_FIRST + tokens.len() as u32;
+    if code > TOKEN_LAST {
+        return None;
     }
-    out.push_str(&decorate(&escaped[last..]));
+    tokens.push(html);
+    char::from_u32(code)
+}
+
+fn restore_tokens(html: String, tokens: &[String]) -> String {
+    let mut out = String::with_capacity(html.len() + tokens.len() * 8);
+    for ch in html.chars() {
+        let code = ch as u32;
+        if (TOKEN_FIRST..=TOKEN_LAST).contains(&code)
+            && let Some(token) = tokens.get((code - TOKEN_FIRST) as usize)
+        {
+            out.push_str(token);
+            continue;
+        }
+        out.push(ch);
+    }
     out
+}
+
+fn find_code_close(chars: &[char], mut j: usize, run: usize) -> Option<usize> {
+    while j < chars.len() {
+        if chars[j] == '`' {
+            let mut close_run = 1;
+            while j + close_run < chars.len() && chars[j + close_run] == '`' {
+                close_run += 1;
+            }
+            if close_run == run {
+                return Some(j);
+            }
+            j += close_run;
+        } else {
+            j += 1;
+        }
+    }
+    None
+}
+
+// Replace inline code spans and backslash-escaped punctuation with single
+// placeholder characters from the private use area, so later inline rules can
+// run across them (a bold span or a link may wrap a code span) without
+// touching their contents.
+fn mask_code_and_escapes(text: &str, tokens: &mut Vec<String>) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '\\'
+            && i + 1 < chars.len()
+            && chars[i + 1].is_ascii_punctuation()
+            && let Some(token) = store_token(tokens, escape_html(&chars[i + 1].to_string()))
+        {
+            out.push(token);
+            i += 2;
+            continue;
+        }
+        if ch == '`' {
+            let mut run = 1;
+            while i + run < chars.len() && chars[i + run] == '`' {
+                run += 1;
+            }
+            if let Some(close) = find_code_close(&chars, i + run, run) {
+                let raw: String = chars[i + run..close].iter().collect();
+                let mut content = raw.replace('\n', " ");
+                if content.len() >= 2
+                    && content.starts_with(' ')
+                    && content.ends_with(' ')
+                    && content.chars().any(|c| c != ' ')
+                {
+                    content = content[1..content.len() - 1].to_string();
+                }
+                let html = format!("<code>{}</code>", escape_html(&content));
+                if let Some(token) = store_token(tokens, html) {
+                    out.push(token);
+                    i = close + run;
+                    continue;
+                }
+            }
+            for _ in 0..run {
+                out.push('`');
+            }
+            i += run;
+            continue;
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
+pub fn inline(text: &str) -> String {
+    let mut tokens = Vec::new();
+    let masked = mask_code_and_escapes(text, &mut tokens);
+    let escaped = escape_text(&masked);
+    let decorated = decorate(&escaped);
+    restore_tokens(decorated, &tokens)
 }
 
 // Link starting at chars[open] == '[': returns (link text, index after it)
@@ -85,24 +356,66 @@ fn link_span(chars: &[char], open: usize) -> Option<(usize, usize, usize)> {
 }
 
 fn decode_entity(name: &str) -> Option<String> {
-    let decoded = match name {
-        "amp" => "&".to_string(),
-        "lt" => "<".to_string(),
-        "gt" => ">".to_string(),
-        "quot" => "\"".to_string(),
-        "apos" => "'".to_string(),
-        "nbsp" => " ".to_string(),
-        _ => {
-            let code = if let Some(hex) = name.strip_prefix("#x").or(name.strip_prefix("#X")) {
-                u32::from_str_radix(hex, 16).ok()?
-            } else {
-                let dec = name.strip_prefix('#')?;
-                dec.parse::<u32>().ok()?
-            };
-            char::from_u32(code)?.to_string()
-        }
+    let named = match name {
+        "amp" => "&",
+        "lt" => "<",
+        "gt" => ">",
+        "quot" => "\"",
+        "apos" => "'",
+        "nbsp" => "\u{a0}",
+        "mdash" => "\u{2014}",
+        "ndash" => "\u{2013}",
+        "hellip" => "\u{2026}",
+        "copy" => "\u{a9}",
+        "reg" => "\u{ae}",
+        "trade" => "\u{2122}",
+        "lsquo" => "\u{2018}",
+        "rsquo" => "\u{2019}",
+        "ldquo" => "\u{201c}",
+        "rdquo" => "\u{201d}",
+        "times" => "\u{d7}",
+        "divide" => "\u{f7}",
+        "middot" => "\u{b7}",
+        "bull" => "\u{2022}",
+        "laquo" => "\u{ab}",
+        "raquo" => "\u{bb}",
+        "deg" => "\u{b0}",
+        "plusmn" => "\u{b1}",
+        "frac12" => "\u{bd}",
+        "frac14" => "\u{bc}",
+        "frac34" => "\u{be}",
+        "sup2" => "\u{b2}",
+        "sup3" => "\u{b3}",
+        "euro" => "\u{20ac}",
+        "pound" => "\u{a3}",
+        "yen" => "\u{a5}",
+        "cent" => "\u{a2}",
+        "sect" => "\u{a7}",
+        "para" => "\u{b6}",
+        "larr" => "\u{2190}",
+        "rarr" => "\u{2192}",
+        "uarr" => "\u{2191}",
+        "darr" => "\u{2193}",
+        "harr" => "\u{2194}",
+        "check" => "\u{2713}",
+        "ne" => "\u{2260}",
+        "le" => "\u{2264}",
+        "ge" => "\u{2265}",
+        "asymp" => "\u{2248}",
+        "infin" => "\u{221e}",
+        "micro" => "\u{b5}",
+        _ => "",
     };
-    Some(decoded)
+    if !named.is_empty() {
+        return Some(named.to_string());
+    }
+    let code = if let Some(hex) = name.strip_prefix("#x").or(name.strip_prefix("#X")) {
+        u32::from_str_radix(hex, 16).ok()?
+    } else {
+        let dec = name.strip_prefix('#')?;
+        dec.parse::<u32>().ok()?
+    };
+    char::from_u32(code).map(|ch| ch.to_string())
 }
 
 // Plain text of a Markdown inline span, for heading slugs: code span
@@ -241,7 +554,7 @@ mod tests {
             assert!(!out.contains("<a "), "link kept for {input}: {out}");
             assert!(out.contains('x'), "link text lost for {input}: {out}");
         }
-        assert_eq!(inline("[x](javascript:alert(1))"), "x)");
+        assert_eq!(inline("[x](javascript:alert(1))"), "x");
         assert_eq!(inline("[x](JaVaScRiPt:alert)"), "x");
         assert_eq!(
             inline("[x](https://example.com)"),
@@ -268,6 +581,14 @@ mod tests {
     #[test]
     fn inline_bold() {
         assert_eq!(inline("this is **bold**"), "this is <strong>bold</strong>");
+    }
+
+    #[test]
+    fn strikethrough() {
+        assert_eq!(inline("~~gone~~"), "<del>gone</del>");
+        assert_eq!(inline("~also~"), "<del>also</del>");
+        assert_eq!(inline("a ~ b ~ c"), "a ~ b ~ c");
+        assert_eq!(inline("~~**bold**~~"), "<del><strong>bold</strong></del>");
     }
 
     #[test]
@@ -320,6 +641,93 @@ mod tests {
         assert_eq!(
             inline("**bold** `x` *em*"),
             "<strong>bold</strong> <code>x</code> <em>em</em>"
+        );
+    }
+
+    #[test]
+    fn character_references_decode_in_prose_but_not_in_code() {
+        assert_eq!(
+            inline("Tom &amp; Jerry &lt;tag&gt; &mdash; &copy; 2026"),
+            "Tom &amp; Jerry &lt;tag&gt; \u{2014} \u{a9} 2026"
+        );
+        assert_eq!(inline("Tom & Jerry"), "Tom &amp; Jerry");
+        assert_eq!(inline("`&amp;`"), "<code>&amp;amp;</code>");
+    }
+
+    #[test]
+    fn underscore_emphasis_respects_word_boundaries() {
+        assert_eq!(
+            inline("A _demo_ and __strong__ and ___both___ word."),
+            "A <em>demo</em> and <strong>strong</strong> and <strong><em>both</em></strong> word."
+        );
+        assert_eq!(inline("_a_ and _b_"), "<em>a</em> and <em>b</em>");
+        assert_eq!(inline("foo_bar_baz"), "foo_bar_baz");
+        assert_eq!(
+            inline("**bold _em_ bold**"),
+            "<strong>bold <em>em</em> bold</strong>"
+        );
+        assert_eq!(
+            inline("[a _b_ c](https://example.com)"),
+            "<a href=\"https://example.com\">a <em>b</em> c</a>"
+        );
+    }
+
+    #[test]
+    fn backslash_escapes_render_literally() {
+        assert_eq!(
+            inline("Literal \\*stars\\*, \\_under\\_, \\[brackets\\], a\\\\b, and \\`ticks\\`."),
+            "Literal *stars*, _under_, [brackets], a\\b, and `ticks`."
+        );
+        assert_eq!(inline("\\<x\\>"), "&lt;x&gt;");
+    }
+
+    #[test]
+    fn code_spans_accept_double_backticks_and_links_wrap_code() {
+        assert_eq!(
+            inline("Use ``a ` b`` and ` x `"),
+            "Use <code>a ` b</code> and <code>x</code>"
+        );
+        assert_eq!(
+            inline("[`foo()`](https://example.com)"),
+            "<a href=\"https://example.com\"><code>foo()</code></a>"
+        );
+        assert_eq!(inline("**`code`**"), "<strong><code>code</code></strong>");
+    }
+
+    #[test]
+    fn images_and_linked_images_render() {
+        assert_eq!(
+            inline("![Logo](https://example.com/logo.png)"),
+            "<img src=\"https://example.com/logo.png\" alt=\"Logo\" style=\"max-width:100%;height:auto\">"
+        );
+        assert_eq!(
+            inline("[![Badge](https://example.com/b.svg)](https://example.com/target)"),
+            "<a href=\"https://example.com/target\"><img src=\"https://example.com/b.svg\" alt=\"Badge\" style=\"max-width:100%;height:auto\"></a>"
+        );
+        assert_eq!(inline("![x](javascript:alert)"), "x");
+    }
+
+    #[test]
+    fn link_titles_and_balanced_parentheses_in_urls() {
+        assert_eq!(
+            inline("[title](https://example.com \"My Title\")"),
+            "<a href=\"https://example.com\" title=\"My Title\">title</a>"
+        );
+        assert_eq!(
+            inline("[wiki](https://en.wikipedia.org/wiki/Rust_(programming_language))"),
+            "<a href=\"https://en.wikipedia.org/wiki/Rust_(programming_language)\">wiki</a>"
+        );
+        assert_eq!(
+            inline("![Alt](https://example.com/i.png \"Logo\")"),
+            "<img src=\"https://example.com/i.png\" alt=\"Alt\" title=\"Logo\" style=\"max-width:100%;height:auto\">"
+        );
+    }
+
+    #[test]
+    fn angle_autolinks() {
+        assert_eq!(
+            inline("Visit <https://example.com/docs> or <a@b.com>."),
+            "Visit <a href=\"https://example.com/docs\">https://example.com/docs</a> or <a href=\"mailto:a@b.com\">a@b.com</a>."
         );
     }
 
