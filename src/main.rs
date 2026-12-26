@@ -35,6 +35,10 @@ struct Args {
     files: Vec<PathBuf>,
 }
 
+fn view_mode_active(explicit: bool, exe_dir: Option<&Path>) -> bool {
+    explicit || exe_dir.is_some_and(view::marker_present)
+}
+
 fn view_usage_error(args: &Args) -> Option<&'static str> {
     if args.target.is_some() {
         return Some("view mode takes a single positional path, not --target");
@@ -149,7 +153,7 @@ fn main() {
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf));
-    let view_mode = args.view || exe_dir.as_deref().is_some_and(view::marker_present);
+    let view_mode = view_mode_active(args.view, exe_dir.as_deref());
     if view_mode {
         if let Some(message) = view_usage_error(&args) {
             err!("Error: {}", message);
@@ -260,5 +264,22 @@ mod tests {
     #[test]
     fn unknown_flag_is_rejected_by_clap() {
         assert!(Args::try_parse_from(["prog", "--nope"]).is_err());
+    }
+
+    #[test]
+    fn view_mode_comes_from_flag_or_marker_beside_exe() {
+        let dir = std::env::temp_dir().join(format!("foton-view-mode-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        assert!(!view_mode_active(false, Some(&dir)));
+        assert!(!view_mode_active(false, None));
+        assert!(view_mode_active(true, None));
+        assert!(view_mode_active(true, Some(&dir)));
+
+        std::fs::write(dir.join("1.txt"), "ignored content").unwrap();
+        assert!(view_mode_active(false, Some(&dir)));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

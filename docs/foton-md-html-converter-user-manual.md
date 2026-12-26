@@ -5,10 +5,12 @@ finished HTML pages. Each page is a single self-contained file: the styling,
 the color themes, and the toolbar are all inside it. No settings files and no
 internet connection are needed; the Windows setup is optional. By default the
 generated page appears in the same folder as the source file, right next to
-it; view mode opens the page in your default browser instead and saves
-nothing beside the source. A plain `1.txt` beside the executable is the only
-config-like file; the converter checks only that it exists and never reads its
-content.
+it; view mode opens the page in your default browser instead and saves no
+page beside the source: the temporary view file goes in the executable folder
+(or the OS temp folder when that cannot be written), so it sits beside the
+source only when the executable itself does. A plain `1.txt` beside the
+executable is the only config-like file; the converter checks only that a
+plain `1.txt` file exists and never reads its content.
 
 ## Drag and drop (easiest way)
 
@@ -26,7 +28,7 @@ and drop them onto the converter executable.
 
 Dropping one file or folder onto a copy of the exe that has a plain `1.txt`
 beside it, or onto a shortcut that carries `--view`, uses view mode instead:
-the page opens in your default browser and no HTML is saved beside the source.
+the page opens in your default browser and no saved page is left beside the source.
 View mode takes one path at a time, so drop one file or folder per run.
 
 ## Double-click
@@ -44,7 +46,8 @@ nothing in any mode. The Linux and macOS builds are normal terminal tools and
 print progress and error lines in normal mode, and error lines only in view
 mode. All set an exit code scripts can read: 0 when
 everything converted (and, in view mode, opened), 1 when a conversion or
-browser open failed or a folder was cut at the 10-tab view limit, and 2 on an
+browser open failed, a path is missing, not `.md`/`.txt` or an empty or
+unreadable folder, or a folder was cut at the 10-tab view limit, and 2 on an
 argument error.
 
     foton-md-html-converter-x64 [--target <path>] [--kicker <text>] [PATH...]
@@ -55,7 +58,7 @@ argument error.
 | `PATH...` | One or more files and/or folders to convert (same as drag-and-drop); in view mode, exactly one path. |
 | `--target <path>` | Convert one file or one folder. Cannot be combined with `PATH...`. |
 | `--kicker <text>` | Small label shown above the document body, e.g. `--kicker "Product Docs"`. Not accepted with `--view`. |
-| `--view <path>` | View mode: convert one file or one folder and open each page in the default browser, without writing HTML beside the source. Takes one path and nothing else. |
+| `--view <path>` | View mode: convert one file or one folder and open each page in the default browser, without saving a page beside the source. Takes one path and nothing else. |
 
 With no arguments at all (and no `1.txt` beside the exe), the current folder is
 converted. Examples:
@@ -70,7 +73,9 @@ converted. Examples:
 
 View mode converts with the same page, toolbar and themes and opens each page
 in the OS default browser (Windows shell open, `xdg-open` on Linux, `open` on
-macOS). It never writes HTML into the source folder.
+macOS). It saves no page beside the source: the temporary view file goes in
+the executable folder, or the OS temp folder when that cannot be written, so
+it sits beside the source only when the executable itself does.
 
 - Activation: `--view <path>`, or a plain `1.txt` beside the executable (then
   one path is still passed, without `--view`), or a drop onto a view-mode copy
@@ -97,14 +102,15 @@ macOS). It never writes HTML into the source folder.
   renaming, dragging out or deleting a view file during the wait is fine: the
   converter treats its original path as already gone and never recreates,
   chases or reports it. Cleanup never changes the exit code.
-- Sweep: every run, normal or view, removes leftover `foton-view-*.html`
-  regular files older than 60 seconds from the executable folder and the OS
-  temp folder, in those folders only, skipping symlinks and folders. Fresh
-  view files and other files are never touched.
+- Sweep: every conversion run, normal or view, removes leftover
+  `foton-view-*.html` regular files older than 60 seconds from the executable
+  folder and the OS temp folder, in those folders only, skipping symlinks and
+  folders. Fresh files and files with other names are never touched.
 - Exit codes: 0 when every input converted and every browser open succeeded;
-  1 when any conversion or open failed, or a folder was cut at the 10-tab cap
-  (remaining inputs are still processed); 2 on a usage error. Normal mode is
-  unchanged.
+  1 when any conversion or open failed, the path is missing, not `.md`/`.txt`,
+  an empty or unreadable folder, or a folder was cut at the 10-tab cap
+  (remaining inputs are still processed); 2 on a usage error. Normal-mode
+  conversion and exit codes are unchanged.
 
 ## The page it produces
 

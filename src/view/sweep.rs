@@ -23,15 +23,23 @@ pub fn startup_sweep() {
 }
 
 pub fn sweep_dirs(folders: &[PathBuf], now: SystemTime, excluded: &[PathBuf]) {
+    for folder in &unique_folders(folders) {
+        sweep_one(folder, now, excluded);
+    }
+}
+
+fn unique_folders(folders: &[PathBuf]) -> Vec<PathBuf> {
     let mut seen: Vec<PathBuf> = Vec::new();
+    let mut unique: Vec<PathBuf> = Vec::new();
     for folder in folders {
         let key = fs::canonicalize(folder).unwrap_or_else(|_| folder.clone());
         if seen.contains(&key) {
             continue;
         }
         seen.push(key);
-        sweep_one(folder, now, excluded);
+        unique.push(folder.clone());
     }
+    unique
 }
 
 fn sweep_one(dir: &Path, now: SystemTime, excluded: &[PathBuf]) {
@@ -169,6 +177,20 @@ mod tests {
 
         assert!(!outer.exists());
         assert!(inner.exists());
+    }
+
+    #[test]
+    fn unique_folders_dedupes_canonical_duplicates() {
+        let dir = TempDir::new("unique");
+        let nested = dir.path().join("nested");
+        fs::create_dir(&nested).unwrap();
+        let a = dir.path().to_path_buf();
+        let b = dir.path().join(".");
+        let c = nested.clone();
+
+        let unique = unique_folders(&[a.clone(), b, a.clone(), c.clone(), c]);
+
+        assert_eq!(unique, vec![a, nested]);
     }
 
     #[cfg(unix)]

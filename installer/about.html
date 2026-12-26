@@ -696,7 +696,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <div class="wrap">
   <header>
     <p class="kicker">foton-md-html-converter</p>
-    <p class="lede">A native Markdown and plain-text converter that writes one finished, self-contained HTML page beside every source file.</p>
+    <p class="lede">A native Markdown and plain-text converter that writes one finished, self-contained HTML page beside every source file, or previews it in the default browser with <code>--view</code>.</p>
     <h1 id="what-this-is-about">What this is about</h1>
   </header>
   <main>
@@ -705,7 +705,7 @@ pre code{background:none;color:inherit;border:0;padding:0}
 
     <h2 id="what-it-does"><span class="num">1</span>What it does</h2>
     <div class="rule"></div>
-    <p>Point <code>foton-md-html-converter</code> at a file or folder, or drop files onto the executable, and every <code>.md</code> and <code>.txt</code> source gets a matching <code>.html</code> page beside it. Each page carries its own inline CSS, scripts, toolbar and ten themes, so it opens from a folder, a share or a USB drive and never requests anything from the network.</p>
+    <p>Point <code>foton-md-html-converter</code> at a file or folder, or drop files onto the executable, and every <code>.md</code> and <code>.txt</code> source gets a matching <code>.html</code> page beside it. With <code>--view &lt;path&gt;</code>, or a plain <code>1.txt</code> next to the executable, it opens the page in the default browser instead, from a temporary view file in the executable folder or the OS temp folder, and removes it after about 20 seconds. Each page carries its own inline CSS, scripts, toolbar and ten themes, so it opens from a folder, a share or a USB drive and never requests anything from the network.</p>
     <div class="stats">
       <div class="stat"><b>1 file</b><span>self-contained HTML page per source</span></div>
       <div class="stat"><b>10 themes</b><span>5 dark and 5 light, picked by name</span></div>
@@ -754,15 +754,15 @@ pre code{background:none;color:inherit;border:0;padding:0}
 foton-md-html-converter-x64 --target docs --kicker "Product Docs"
 foton-md-html-converter-x64 notes.md archive misc</code></pre>
     <ul>
-      <li><strong>Output beside the source.</strong> <code>notes.md</code> becomes <code>notes.html</code>; the source is never modified and there is no output directory option.</li>
+      <li><strong>Output beside the source.</strong> <code>notes.md</code> becomes <code>notes.html</code>; the source is never modified and there is no output directory option. View mode saves no page beside the source: it opens pages in the default browser from temporary view files in the executable folder (or the OS temp folder) and deletes them after about 20 seconds.</li>
       <li><strong>One folder level.</strong> A folder is scanned one level deep for <code>.md</code> and <code>.txt</code>, case-insensitive; subfolders are ignored.</li>
-      <li><strong>Quiet on Windows, talkative elsewhere.</strong> Every build returns exit code 0 when all inputs convert, 1 when any conversion fails and 2 on an argument error.</li>
+      <li><strong>Quiet on Windows, talkative elsewhere.</strong> Every build returns exit code 0 when all inputs convert and open, 1 when any conversion or browser open fails (or a view-mode folder is cut at the 10-tab cap) and 2 on an argument error.</li>
       <li><strong>Links keep the theme.</strong> Each local <code>.html</code> link carries the mode, both theme names, boldness and size, plus a small marker used by the back button.</li>
     </ul>
 
     <h2 id="under-the-hood"><span class="num">5</span>Under the hood</h2>
     <div class="rule"></div>
-    <p>The converter is a single Rust binary with no runtime, package manager or configuration file. The first <code>#</code> heading becomes the page title; <code>lede:</code> in YAML front matter becomes the italic lede; and <code>--kicker</code> adds the small label above it. Each page embeds Geist and Geist Mono (SIL Open Font License 1.1) and keeps OS serif stacks for the serif switch. Prebuilt binaries cover Windows x86_64 and ARM64, Linux x86_64 and ARM64, and macOS Apple Silicon.</p>
+    <p>The converter is a single Rust binary with no runtime, package manager or configuration file; a plain <code>1.txt</code> next to the executable is the only config-like file and only switches on view mode. The first <code>#</code> heading becomes the page title; <code>lede:</code> in YAML front matter becomes the italic lede; and <code>--kicker</code> adds the small label above it. Each page embeds Geist and Geist Mono (SIL Open Font License 1.1) and keeps OS serif stacks for the serif switch. Prebuilt binaries cover Windows x86_64 and ARM64, Linux x86_64 and ARM64, and macOS Apple Silicon.</p>
     <p>This page uses the same inline theme engine and toolbar as every generated page, so the switches above work here too. The project README sits in the install folder next to this page, and the pictures live in its <code>docs</code> folder.</p>
     <div class="cta"><a class="solid" href="https://github.com/chezhenkie/foton-md-html-converter/releases/latest">Download the latest release</a><a href="https://github.com/chezhenkie/foton-md-html-converter">Source and README on GitHub</a></div>
     <p class="foot">foton-md-html-converter - MIT License, 2026 westercoder. Markdown and plain text in, styled self-contained HTML out.</p>

@@ -671,10 +671,12 @@ pre code{background:none;color:inherit;border:0;padding:0}
 <p>the color themes, and the toolbar are all inside it. No settings files and no</p>
 <p>internet connection are needed; the Windows setup is optional. By default the</p>
 <p>generated page appears in the same folder as the source file, right next to</p>
-<p>it; view mode opens the page in your default browser instead and saves</p>
-<p>nothing beside the source. A plain <code>1.txt</code> beside the executable is the only</p>
-<p>config-like file; the converter checks only that it exists and never reads its</p>
-<p>content.</p>
+<p>it; view mode opens the page in your default browser instead and saves no</p>
+<p>page beside the source: the temporary view file goes in the executable folder</p>
+<p>(or the OS temp folder when that cannot be written), so it sits beside the</p>
+<p>source only when the executable itself does. A plain <code>1.txt</code> beside the</p>
+<p>executable is the only config-like file; the converter checks only that a</p>
+<p>plain <code>1.txt</code> file exists and never reads its content.</p>
 <h2 id="drag-and-drop-easiest-way"><span class="num">1</span>Drag and drop (easiest way)</h2>
 <div class="rule"></div>
 <p>Select one or more <code>.md</code> / <code>.txt</code> files, or entire folders, in File Explorer</p>
@@ -691,7 +693,7 @@ you want one.</li>
 </ul>
 <p>Dropping one file or folder onto a copy of the exe that has a plain <code>1.txt</code></p>
 <p>beside it, or onto a shortcut that carries <code>--view</code>, uses view mode instead:</p>
-<p>the page opens in your default browser and no HTML is saved beside the source.</p>
+<p>the page opens in your default browser and no saved page is left beside the source.</p>
 <p>View mode takes one path at a time, so drop one file or folder per run.</p>
 <h2 id="double-click"><span class="num">2</span>Double-click</h2>
 <div class="rule"></div>
@@ -707,7 +709,8 @@ you want one.</li>
 <p>print progress and error lines in normal mode, and error lines only in view</p>
 <p>mode. All set an exit code scripts can read: 0 when</p>
 <p>everything converted (and, in view mode, opened), 1 when a conversion or</p>
-<p>browser open failed or a folder was cut at the 10-tab view limit, and 2 on an</p>
+<p>browser open failed, a path is missing, not <code>.md</code>/<code>.txt</code> or an empty or</p>
+<p>unreadable folder, or a folder was cut at the 10-tab view limit, and 2 on an</p>
 <p>argument error.</p>
 <pre><code>foton-md-html-converter-x64 [--target &lt;path&gt;] [--kicker &lt;text&gt;] [PATH...]
 foton-md-html-converter-x64 --view &lt;path&gt;</code></pre>
@@ -715,7 +718,7 @@ foton-md-html-converter-x64 --view &lt;path&gt;</code></pre>
 <tr><td><code>PATH...</code></td><td>One or more files and/or folders to convert (same as drag-and-drop); in view mode, exactly one path.</td></tr>
 <tr><td><code>--target &lt;path&gt;</code></td><td>Convert one file or one folder. Cannot be combined with <code>PATH...</code>.</td></tr>
 <tr><td><code>--kicker &lt;text&gt;</code></td><td>Small label shown above the document body, e.g. <code>--kicker &quot;Product Docs&quot;</code>. Not accepted with <code>--view</code>.</td></tr>
-<tr><td><code>--view &lt;path&gt;</code></td><td>View mode: convert one file or one folder and open each page in the default browser, without writing HTML beside the source. Takes one path and nothing else.</td></tr>
+<tr><td><code>--view &lt;path&gt;</code></td><td>View mode: convert one file or one folder and open each page in the default browser, without saving a page beside the source. Takes one path and nothing else.</td></tr>
 </tbody></table>
 <p>With no arguments at all (and no <code>1.txt</code> beside the exe), the current folder is</p>
 <p>converted. Examples:</p>
@@ -727,7 +730,9 @@ foton-md-html-converter-x64 --view C:\docs</code></pre>
 <h3 id="view-mode">View mode</h3>
 <p>View mode converts with the same page, toolbar and themes and opens each page</p>
 <p>in the OS default browser (Windows shell open, <code>xdg-open</code> on Linux, <code>open</code> on</p>
-<p>macOS). It never writes HTML into the source folder.</p>
+<p>macOS). It saves no page beside the source: the temporary view file goes in</p>
+<p>the executable folder, or the OS temp folder when that cannot be written, so</p>
+<p>it sits beside the source only when the executable itself does.</p>
 <ul>
 <li>Activation: <code>--view &lt;path&gt;</code>, or a plain <code>1.txt</code> beside the executable (then
 one path is still passed, without <code>--view</code>), or a drop onto a view-mode copy
@@ -754,14 +759,15 @@ open failed are deleted at once; if nothing opened, nothing waits. Moving,
 renaming, dragging out or deleting a view file during the wait is fine: the
 converter treats its original path as already gone and never recreates,
 chases or reports it. Cleanup never changes the exit code.</li>
-<li>Sweep: every run, normal or view, removes leftover <code>foton-view-*.html</code>
-regular files older than 60 seconds from the executable folder and the OS
-temp folder, in those folders only, skipping symlinks and folders. Fresh
-view files and other files are never touched.</li>
+<li>Sweep: every conversion run, normal or view, removes leftover
+<code>foton-view-*.html</code> regular files older than 60 seconds from the executable
+folder and the OS temp folder, in those folders only, skipping symlinks and
+folders. Fresh files and files with other names are never touched.</li>
 <li>Exit codes: 0 when every input converted and every browser open succeeded;
-1 when any conversion or open failed, or a folder was cut at the 10-tab cap
-(remaining inputs are still processed); 2 on a usage error. Normal mode is
-unchanged.</li>
+1 when any conversion or open failed, the path is missing, not <code>.md</code>/<code>.txt</code>,
+an empty or unreadable folder, or a folder was cut at the 10-tab cap
+(remaining inputs are still processed); 2 on a usage error. Normal-mode
+conversion and exit codes are unchanged.</li>
 </ul>
 <h2 id="the-page-it-produces"><span class="num">4</span>The page it produces</h2>
 <div class="rule"></div>
