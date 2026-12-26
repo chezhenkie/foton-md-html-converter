@@ -1,7 +1,7 @@
 # Build plan: browser view mode (`--view`)
 
-Status: decisions closed in the 2026-12-26 plan session; ready to implement.
-Committed build plan; kept in the repo alongside the implementation.
+Status: implemented and released as v1.11.0 on 2026-12-26 (tag `v1.11.0` on
+`21decf6`); kept in the repo alongside the implementation.
 Baseline: foton-md-html-converter v1.10.3, released 2026-12-26, main at `af99280`.
 
 ## Goal
@@ -17,9 +17,11 @@ browser without leaving an `.html` file beside the source.
     executable. Presence only; content ignored. `1.txt` is the only
     config-like file; no settings, config, state or journal files anywhere.
 - HTML location:
-  - Never write the view HTML into the source folder.
-  - Write the HTML in the exe folder; if that folder is not writable, fall back
-    to the OS temp folder. All platforms: Windows, Linux, macOS.
+  - No saved `<name>.html` page beside the source. The temporary view file is
+    written in the exe folder; if that folder cannot be used, fall back to the
+    OS temp folder. All platforms: Windows, Linux, macOS. A view file therefore
+    sits beside the source only when the exe itself is there (the exe folder
+    wins; clarified after the G4 scan, 2026-12-26).
   - Unique filename scheme (decided 2026-12-26):
     `foton-view-<sanitized source stem>-<unique>.html`, e.g.
     `foton-view-notes-<token>.html`. The source stem is sanitized for path
@@ -80,6 +82,9 @@ browser without leaving an `.html` file beside the source.
     final file there directly with `create_new`; any create error → same in
     `std::env::temp_dir()`; `current_exe` failure → temp. No separate probe.
     Temp create failure → that file fails, exit 1. Files plain, not hidden.
+    Candidate folders are absolutized before writing so the launcher always
+    gets an absolute path; view input paths are used as-is (no lossy string
+    trimming).
 - Sweep rules (decided 2026-12-26):
   - Match: direct children only, no recursion; name starts `foton-view-` and
     ends `.html`; regular files only (`symlink_metadata().file_type().is_file()`,
@@ -95,8 +100,8 @@ browser without leaving an `.html` file beside the source.
 - Own cleanup edge cases (decided 2026-12-26):
   - TTL clock: one wait per run, started after the last browser open call
     returns; then delete each written path. Files whose open failed are
-    deleted immediately. Sleep is a monotonic OS timer (`thread::sleep`),
-    not wall-clock arithmetic.
+    deleted immediately with the same bounded retry (no TTL wait). Sleep is a
+    monotonic OS timer (`thread::sleep`), not wall-clock arithmetic.
   - NotFound at delete/retry is a clean no-op: user moved, renamed, dragged
     out or deleted it; never recreate, chase or report it.
   - Viewer lock: bounded retry, 5 attempts with 200 ms between, then give up
@@ -269,3 +274,27 @@ Phase 5 - Commit, CI, release v1.11.0 (main; go-ahead given for the cut):
   stale view files are swept on a later run; fresh and foreign files are not.
 - Docs, companions, CHANGELOG updated; v1.11.0 released with seven assets;
   `releases/` and the scripts exe refreshed per the Binding Rule.
+
+## Outcome (2026-12-26)
+
+- Implemented in `81f8bce` (view mode, 161 lib + 4 bin tests), documented and
+  bumped to 1.11.0 in `111eeae`, G4 fixes in `21decf6` (178 tests: 169 lib,
+  5 CLI unit, 4 integration in `src/tests/view_cli.rs`).
+- G4 scans: code scan and docs scan; source-folder conflict resolved as
+  exe-folder-first (a temporary view file sits beside the source only when the
+  exe itself is there); view paths are used as-is (no lossy trimming); view
+  candidate folders are absolutized before write/launch; failed-open deletion
+  uses the bounded retry; added launch timeout/arg tests, sweep dedupe proof,
+  mixed-failure tests, read-only exe folder fallback test, and CLI integration
+  tests. Docs updated incl. about pages and index.
+- Verified manually on Windows (usage 2, exit 1 cases, single file, 1.txt copy,
+  move/delete during TTL, stale sweep, 3-tab and 12-file cap 10/exit 1,
+  ACL-denied exe folder fallback, drag/drop and --view shortcut, silent
+  no-args) and in WSL Linux (xdg-open arg, read-only exe folder fallback to
+  OS temp).
+- CI run `52002523543` on `21decf6`: check and all five builds green first try
+  (macOS 1m15s), windows-installers green; Pages run `52002522522` success.
+- Release v1.11.0 published 2026-12-26 with seven assets, 7/7 verified,
+  `releases/` replaced (verify-release.py ALL PASS), scripts-folder exe
+  refreshed to the x64 asset (SHA-256 E5202669D167AC0532899B3ABE8944E46163BA114442D9015C0F378A445D0BE4,
+  FileVersion 1.11.0.0, smoke probe exit 0).
