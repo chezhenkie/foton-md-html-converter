@@ -143,7 +143,7 @@ The macOS binary is ad-hoc signed and not notarized. On first launch, right-clic
 xattr -d com.apple.quarantine foton-md-html-converter-macos-arm64
 ```
 
-Building from source needs Rust 1.98.0. Add the target with `rustup target add <target>`; the pinned local targets are in `rust-toolchain.toml`. Run cargo from `src`:
+Building from source needs stable Rust. Add the target with `rustup target add <target>`; the pinned local targets are in `rust-toolchain.toml`. Run cargo from `src`:
 
 ```sh
 cd src
