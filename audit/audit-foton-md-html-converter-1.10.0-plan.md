@@ -1,6 +1,6 @@
 # Audit plan: foton-md-html-converter 1.10.0 (Step 3 triage)
 
-Status: triage complete 2026-12-16, awaiting user acceptance. This document becomes immutable at acceptance. Source of findings: audit/records/foton-md-html-converter-1.10.0-record.md (Steps 1-2, scope header binding). Every Step 1+2 finding maps to exactly one item below, one rejected line, or one recorded-risk line. Step 0 items 1-12 were closed by the document fixes in commit b37c5d4 and are not re-opened; their leftovers appear as findings in the record and are mapped here. Dispositions are ticked in the record; accepted findings stay unticked there until Step 4 ticks them with fix commits.
+Status: triage complete 2026-12-16. This document becomes immutable at acceptance. Source of findings: audit/records/foton-md-html-converter-1.10.0-record.md (Steps 1-2, scope header binding). Every Step 1+2 finding maps to exactly one item below, one rejected line, or one recorded-risk line. Step 0 items 1-12 were closed by the document fixes in commit b37c5d4 and are not re-opened; their leftovers appear as findings in the record and are mapped here. Dispositions are ticked in the record; accepted findings stay unticked there until Step 4 ticks them with fix commits.
 
 Totals: 27 findings = 13 accepted (8 items) + 3 rejected + 11 recorded risk.
 
@@ -114,7 +114,7 @@ Totals: 27 findings = 13 accepted (8 items) + 3 rejected + 11 recorded risk.
 - RR-03 (Step 1 Low, input size / quadratic anchors): recorded risk - boundary decision 2. No input cap exists by compatibility design; files are processed sequentially and freed per file; the quadratic case needs many identical headings in one crafted document.
 - RR-04 (Step 1 Low, title_for hard-coding): recorded risk - documented in README.md:137, user manual:55-56, expanded:105 after Step 0; cosmetic tab-title effect only when no leading heading exists. Removing six names is a product decision, not an audit fix.
 - RR-05 (Step 1 Low, workflow hygiene): recorded risk - CI-side only. Floating action tags and runner labels are caught loudly by smoke runs and compile failures; toolchain (1.98.0) and Cargo.lock are pinned; the cache-cleanup false success line is cosmetic logging.
-- RR-06 (Step 2 Medium, macOS availability wording): recorded risk - known and directed: the next release bumps the version and retries the macOS job. Rewriting install docs now would be stale on that release.
+- RR-06 (Step 2 Medium, macOS availability wording): recorded risk - the next release bumps the version and retries the macOS job. Rewriting install docs now would be stale on that release.
 - RR-07 (Step 1 Note, artifact check): recorded - hashes, formats, and subsystems stand as measured; no action.
 - RR-08 (Step 1 Note, layer map): recorded - writer/consumer map stands; its one exception is the accepted P-07.
 - RR-09 (Step 1 Note, verified-clean surfaces): recorded - stands as the do-not-re-raise list for triage history.

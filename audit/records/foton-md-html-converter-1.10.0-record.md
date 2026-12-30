@@ -5,11 +5,11 @@ The one living audit document for this audit (audit-process-manual.md step 0). F
 ## Scope header
 
 - Component boundary: the converter binary and everything that ships and runs with it - src/ (Rust crate foton-md-html-converter, version 1.10.0), src/assets/fonts/ embedded in the page, installer/ (Inno Setup script and build-installers.ps1, including generated setup files), the built release binaries (five targets), the GitHub release assets for v1.10.0, and the tracked docs/ site (index, about, demo, screenshots) plus installer/about.html.
-- Out of scope: fonts/ (root Geist source archives, font sheets and notes; user directive 2026-12-16), kanban/ (user directive 2026-12-16), my-machine-private.md (ignored machine facts), the user's installed app and local x64 copies (never touched, binding rule), .git/ internals.
+- Out of scope: fonts/ (root Geist source archives, font sheets and notes), kanban/, my-machine-private.md (ignored machine facts), .git/ internals.
 - Passes: one pass over the whole component (step 1 fits one session); steps 0, 2, 3, 4 and 5 run once over the whole scope. Four lenses per pass: security, compliance, performance, quality (manual, Scope and passes).
 - Freeze: between the start of step 1 and plan acceptance the tree is frozen; only reproduction tooling may be added, outside audit/.
-- Baseline: main at a882c1c, annotated tag v1.10.0 on the same commit, even with origin/main; version 1.10.0 in src/Cargo.toml and src/build.rs (1.10.0.0); Cargo.lock committed. Next release after this audit bumps the version again and gives the macOS CI job its chance (user direction 2026-12-16); v1.10.0 shipped six assets with no macOS binary.
-- Pace: zippy (user direction 2026-12-16). Reduced lists, no gold-plating.
+- Baseline: main at a882c1c, annotated tag v1.10.0 on the same commit, even with origin/main; version 1.10.0 in src/Cargo.toml and src/build.rs (1.10.0.0); Cargo.lock committed. Next release after this audit bumps the version again and gives the macOS CI job its chance; v1.10.0 shipped six assets with no macOS binary.
+- Pace: zippy. Reduced lists, no gold-plating.
 
 ## Step 0 pre-prep checks (2026-12-16)
 
@@ -18,7 +18,7 @@ The one living audit document for this audit (audit-process-manual.md step 0). F
 - HEAD a882c1c == origin/main == tag v1.10.0 target (verified with git fetch origin --tags, rev-list 0/0, ls-remote). Nothing uncommitted on tracked files; only untracked audit/ (the process manual and this record).
 - Ignored items only: kanban/, my-machine-private.md, releases/. No src/target (absent since the 2026-12-16 cleanout), no scratch folders.
 - Object store pruned: git count-objects -v shows 0 loose objects, 1 pack (19,363 KiB), garbage 0; git fsck --unreachable prints nothing. No prune action needed.
-- Everything committed and pushed: yes for tracked files. This record and the manual stay untracked until the user asks for a commit.
+- Everything committed and pushed: yes for tracked files. This record and the manual stay untracked.
 
 ### Shipped artifacts (prep inventory; step 1 runs the format checks)
 
@@ -33,7 +33,7 @@ The one living audit document for this audit (audit-process-manual.md step 0). F
 - docs/demo.html: unmodified converter output, 229,120 bytes, 1,251 lines, SHA-256 9EE335953F34EBF4741F7C697097FE449461DC47318D23308676A3BC5F8C6F0C. 21 docs PNGs on disk (11 readme-*, 10 demo-*); dimensions match the handoff/stated crops (readme 1200x820, demo 1200x1080, bars 1600x48, menu-dark 880x500, sliders 920x280). All 11 readme images referenced by docs/about.html (sibling paths) and installer/about.html (docs/ paths) exist; the two about pages differ only in the intended wording (repository-root vs install-folder line, checked by diff).
 - src/assets/fonts/: Geist[wght].woff2 69,764 bytes, GeistMono[wght].woff2 71,196 bytes, OFL.txt 4,384 bytes - sizes as stated in the handoff.
 - Test count: 86 #[test] attributes across src/ (grep count per file sums to 86), matching the handoff; tracked docs state no test count.
-- fonts/ and kanban/: excluded by user directive; not matched, not checked.
+- fonts/ and kanban/: excluded; not matched, not checked.
 
 - docs/html-style-css-specsheet.md: appendices A-E are source-verbatim (exact-text extraction of each Rust raw-string const vs the doc fence; appendix E tail vs THEME_BASE and head vs the generated @font-face template in theme.rs, declared base64 elision excluded). Theme table (10 themes x 6 values) matches THEMES in theme_engine.rs:114-129. Sections 1-3, 5-7 match (defaults, tokens, pick-ink 0.179, brightness/saturation formulas, print layout-only, fonts/OS stacks, content rules). Five prose discrepancies, each verified against source in step 0:
   1. specsheet:110 says "five generated light rows"; generation skips print (menubar.rs:185), so four generated light rows. The specsheet itself says "remaining four" at line 96.
@@ -66,7 +66,7 @@ Documented commands run in scratch (reproduction tooling under _scratch/, delete
 
 - Linux x64 artifact CLI matrix: directory scan converted a.md, b.TXT, c.MD one level deep only (sub/inner.md and bad.rs untouched), default cwd conversion, --kicker renders, positional mixed inputs continue past failures with exit 1, --target plus positional exits 1, unknown flag exits 2, and a directory containing an invalid-UTF-8 file converted the preceding file, exited 1, and never reached the following file. Both Linux ELFs have no PT_INTERP (readelf), so the static-musl claims hold.
 - Windows x64 artifact via Start-Process -Wait -PassThru: --target plus positional exits 1 with 0 bytes stdout/stderr; --bogus exits 2 with 195 bytes of clap stderr.
-- installer/build-installers.ps1 bare run with defaults (Inno Setup 6.7.3): both setups built into scratch, the script input/setup version checks passed at 1.10.0.0, and the compressed file list matches the .iss [Files] section. The setup executables themselves were not run: the binding rule never touches the user's install.
+- installer/build-installers.ps1 bare run with defaults (Inno Setup 6.7.3): both setups built into scratch, the script input/setup version checks passed at 1.10.0.0, and the compressed file list matches the .iss [Files] section. The setup executables themselves were not run.
 - Documented cargo checks from src in a WSL scratch copy (/tmp/step2src): cargo fmt --check exit 0, cargo clippy --all-targets -- -D warnings clean, cargo test 86 passed, and cargo build --release --target x86_64-pc-windows-gnu succeeded at 2,306,560 bytes (the handoff Usage figure) using the system MinGW windres.
 - docs/html-style-css-specsheet.md Appendices A-D are byte-identical to the current src consts; Appendix E is verbatim modulo the declared base64 elision. docs/demo.html shell head and tail are byte-identical to a fresh 1.10.0 converter output; title Field Notes, 229,120 bytes, max line 635, SHA-256 matches the handoff. Local references resolve in docs/index.html (2), docs/about.html (11), and installer/about.html (11, staged layout).
 
@@ -92,7 +92,7 @@ Contradicting findings are appended in the severity sections below, tagged [step
 - [x] accepted -> P-03 [js/security] Theme-name validation accepts Object.prototype keys and then throws, killing the toolbar. Validation is truthiness on plain objects: src/js/link_state.rs:12-13, src/js/theme_engine.rs:139-140, src/js/menubar.rs:14-15. Node probe against the built JS strings: readParams on ?mode=dark&dark=constructor returned dark="constructor"; apply({mode:'dark',dark:'constructor'}) threw "hexToRgb: expected a hex color string starting with #" (toString and __proto__ identical, harbor OK).
   The inherited member makes the theme lookup return a function, theme.bg is undefined, and the throw inside the init onChange callback aborts MenuBar.init before the back-button wiring in src/js/init.rs:17-39 runs. Who controls the input: the link author. Precondition: victim opens a shared .html link carrying a crafted dark/light name. Content stays readable; all JS chrome dies. Disposition: [x] accepted -> P-03, fixed in Step 4 batch A.
 - [x] accepted -> P-08 [step2][docs/compliance] README.md:77 names the x64 setup foton-md-html-converter-windows-x64-setup.exe. The actual published asset, the .iss OutputBaseFilename (installer/foton-md-html-converter.iss:53, Arch x86_64), and the scratch bare build all produce foton-md-html-converter-windows-x86_64-setup.exe. Effect: anyone following the README to fetch or script the x64 setup by that name fails to find it. The aarch64 name on the same line is correct. Disposition: [x] accepted -> P-08, fixed in Step 4 batch C.
-- [x] recorded risk -> RR-06 [step2][docs/compliance] The macOS binary is documented as downloadable (README.md:13,75,85-88,194-195; docs/index.html:766 "Download the five binaries and the two Windows setup installers"), but the published v1.10.0 release has six assets and no macOS binary (scope baseline; releases/ holds four binaries plus two setups). Precondition: a macOS user downloading the current release. The CI pipeline does define the target (.github/workflows/build.yml:67-71) and the next release is directed to retry it, so the claim is true of the pipeline and false of the current published assets. Disposition: [x] recorded risk -> RR-06.
+- [x] recorded risk -> RR-06 [step2][docs/compliance] The macOS binary is documented as downloadable (README.md:13,75,85-88,194-195; docs/index.html:766 "Download the five binaries and the two Windows setup installers"), but the published v1.10.0 release has six assets and no macOS binary (scope baseline; releases/ holds four binaries plus two setups). Precondition: a macOS user downloading the current release. The CI pipeline does define the target (.github/workflows/build.yml:67-71), so the claim is true of the pipeline and false of the current published assets. Disposition: [x] recorded risk -> RR-06.
 
 ### Low
 
@@ -144,7 +144,7 @@ Contradicting findings are appended in the severity sections below, tagged [step
   FileVersion and ProductVersion `1.10.0.0` read from `CARGO_PKG_VERSION`; P-06, a scratch
   Linux run over a folder holding one invalid-UTF-8 file converted both readable files,
   reported the bad one and exited 1; P-07, a scratch `build-installers.ps1` compile built
-  both setups clean (output in scratch, the user install untouched as always).
+  both setups clean (output in scratch).
 - Step 5 document check (repeat of Step 0): the converter shell in `docs/demo.html`,
   `docs/index.html`, `docs/about.html` and `installer/about.html` is byte-identical to fresh
   converter output (commit `5f0ddff`), custom style tails and page content preserved;
@@ -156,11 +156,11 @@ Contradicting findings are appended in the severity sections below, tagged [step
   lands with the version bump. No current document restates audit history; this record is
   the one pointer.
 - Artifact state: the shipped v1.10.0 binaries predate the Step 4 fixes by design. The next
-  release (version bump again, macOS CI job retried, per user direction) supersedes them;
+  release (version bump again, macOS CI job retried) supersedes them;
   RR-06 closes there, not here.
 - Workspace at closure: scratch folders and `src/target` removed, tree clean and committed,
   7 commits ahead of `origin/main` including this closure commit; the push lands with the
-  version-bump phase on a named go-ahead.
+  version-bump phase.
 - Totals reconcile: 27 findings = 13 fixed (P-01..P-08) + 3 rejected (R-01..R-03) +
   11 recorded risk (RR-01..RR-11). Every finding above stands ticked with its disposition.
   This record is closed and immutable from this commit; the plan was not edited after

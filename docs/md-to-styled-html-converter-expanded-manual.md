@@ -14,8 +14,6 @@ A Rust CLI that reads Markdown (`.md`) or plain text (`.txt`) and writes a style
 
 Pages open in **the OS mode, sans-serif type and the default theme names** (harbor for dark, vercel for light); readers can adjust color, font, brightness, saturation, boldness and size via the toolbar. Boldness and size travel in the theme query and local links.
 
-> **v7 is the only current converter.** v6 (old 3-toggle system) and earlier versions are obsolete.
-
 ### hard rule: output placement
 In normal mode every generated `.html` file **always** lands in the same directory as its source file. There is **no output-directory concept** in v7 -- no separate or overridable output folder exists. Point the script at a file or a folder, and the HTML appears right next to the sources. View mode (`--view <path>`, or a plain `1.txt` beside the executable) is the one exception: it saves no page beside the source, instead writing temporary `foton-view-<stem>-<pid>-<n>.html` files in the executable folder (falling back to the OS temp folder, so a view file sits beside the source only when the executable itself does), opening them in the default browser and deleting them after about 20 seconds.
 
@@ -58,7 +56,7 @@ View mode is active with `--view <path>`, or with no flag when a plain `1.txt` f
 - **View files:** no saved page is written beside the source. Each page is written as `foton-view-<stem>-<pid>-<n>.html` in the executable folder; if that cannot be created, the same name is tried in the OS temp folder, so a view file sits beside the source only when the executable itself does. The sanitized stem keeps ASCII letters and digits (case preserved), `-` and `_`; every other character becomes `-`, dash runs collapse, ends are trimmed, length caps at 40 characters and an empty result becomes `note`. Files are plain, not hidden.
 - **Lifetime:** the same converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then giving up silently for a later sweep. Files whose browser open failed are deleted immediately; if nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never chases, recreates or reports it. Cleanup never changes the exit code.
 - **Sweep:** every conversion run, normal and view, sweeps leftover `foton-view-*.html` regular files older than 60 seconds from the executable folder and the OS temp folder, before conversion. It is non-recursive, skips symlinks and directories, is best-effort, and never touches fresh files or files with other names.
-- **Exit codes:** 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not `.md`/`.txt`, an empty or unreadable folder, or a folder was truncated by the 10-tab cap (remaining inputs still processed); 2 on a usage error. Normal-mode conversion and exit codes are unchanged.
+- **Exit codes:** 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not `.md`/`.txt`, an empty or unreadable folder, or a folder was truncated by the 10-tab cap (remaining inputs still processed); 2 on a usage error.
 
 ### `--target` path rules
 
@@ -158,7 +156,7 @@ v7 is organized into four modules:
 
 ## 8. Rust Implementation
 
-v7 is implemented in Rust. Same behavior as the original Python script, modular architecture, standalone binaries.
+v7 is implemented in Rust. Modular architecture, standalone binaries.
 
 ### Module mapping
 
@@ -201,12 +199,9 @@ Run these from the `src` directory.
 
 ### Current status
 
-- Rust port complete and functional
-- CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)
-- Conversion tested; output matches the original Python v7 behavior
+- CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner
 - View mode (`--view` or a plain `1.txt` beside the executable) opens pages in the default browser from temporary view files with 20 s cleanup and a stale-file sweep on every conversion run
-- The ASCII diagram feature and the ` ```svg ` fence special case were removed;
-  ` ```svg ` blocks render as plain escaped code blocks like any other language
+- ` ```svg ` blocks render as plain escaped code blocks like any other language
 
 ### Windows exe metadata
 

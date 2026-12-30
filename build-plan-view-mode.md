@@ -1,15 +1,15 @@
 # Build plan: browser view mode (`--view`)
 
-Status: implemented and released as v1.11.0 on 2026-12-26 (tag `v1.11.0` on
+Status: implemented and released as v1.11.0 (tag `v1.11.0` on
 `21decf6`); kept in the repo alongside the implementation.
-Baseline: foton-md-html-converter v1.10.3, released 2026-12-26, main at `af99280`.
+Baseline: foton-md-html-converter v1.10.3, main at `af99280`.
 
 ## Goal
 
 Convert as usual, then show the generated single-file HTML in the OS default
 browser without leaving an `.html` file beside the source.
 
-## Confirmed decisions (discussion 2026-12-26)
+## Confirmed decisions
 
 - Activation:
   - `--view` flag/argument on the CLI.
@@ -21,8 +21,8 @@ browser without leaving an `.html` file beside the source.
     written in the exe folder; if that folder cannot be used, fall back to the
     OS temp folder. All platforms: Windows, Linux, macOS. A view file therefore
     sits beside the source only when the exe itself is there (the exe folder
-    wins; clarified after the G4 scan, 2026-12-26).
-  - Unique filename scheme (decided 2026-12-26):
+    wins).
+  - Unique filename scheme:
     `foton-view-<sanitized source stem>-<unique>.html`, e.g.
     `foton-view-notes-<token>.html`. The source stem is sanitized for path
     separators, reserved characters and length; the unique suffix keeps
@@ -55,7 +55,7 @@ browser without leaving an `.html` file beside the source.
   - A shortcut carrying `--view` gives the same behavior; verify Windows
     shortcut drop argument handling on a real desktop.
   - No saved HTML in the source folder for drag/drop either.
-- CLI and multi-input (decided 2026-12-26):
+- CLI and multi-input:
   - View mode takes exactly one positional path: `--view <PATH>`; file or
     folder. Nothing else is configurable in view mode.
   - `--view` with `--target`, `--kicker`, extra positional paths, or no path
@@ -69,7 +69,7 @@ browser without leaving an `.html` file beside the source.
     always 1 tab.
   - `1.txt` lookup settled: `std::env::current_exe()` parent + `1.txt`,
     `is_file()` only, content never opened or read.
-- Temp naming and placement (decided 2026-12-26):
+- Temp naming and placement:
   - Unique suffix `<pid>-<counter>`: `foton-view-<stem>-<pid>-<n>.html`.
     PID separates parallel runs; counter separates files within a run (also
     covers `notes.md` + `notes.txt`). `create_new(true)`, bump `n` on
@@ -85,7 +85,7 @@ browser without leaving an `.html` file beside the source.
     Candidate folders are absolutized before writing so the launcher always
     gets an absolute path; view input paths are used as-is (no lossy string
     trimming).
-- Sweep rules (decided 2026-12-26):
+- Sweep rules:
   - Match: direct children only, no recursion; name starts `foton-view-` and
     ends `.html`; regular files only (`symlink_metadata().file_type().is_file()`,
     symlinks and directories skipped, never followed).
@@ -97,7 +97,7 @@ browser without leaving an `.html` file beside the source.
     permission) and retried on a later run.
   - Own cleanup is separate: exact paths this run wrote, retried within the
     20 s TTL; the sweep never touches fresh files.
-- Own cleanup edge cases (decided 2026-12-26):
+- Own cleanup edge cases:
   - TTL clock: one wait per run, started after the last browser open call
     returns; then delete each written path. Files whose open failed are
     deleted immediately with the same bounded retry (no TTL wait). Sleep is a
@@ -110,7 +110,7 @@ browser without leaving an `.html` file beside the source.
   - Path reuse: no identity check; `create_new` + `<pid>-<counter>` suffix
     makes exact-path reuse within 20 s practically impossible. Delete only
     the exact path written.
-- Browser launch (decided 2026-12-26):
+- Browser launch:
   - Windows: direct `ShellExecuteW` FFI (`shell32`, verb `open`, absolute
     UTF-16 path, normal window). Return ≤ 32 is failure. Silent on GUI exe;
     failure surfaces only as exit 1.
@@ -121,7 +121,7 @@ browser without leaving an `.html` file beside the source.
   - Absolute view-file path passed as a separate argv entry (no shell
     quoting); one `open_in_browser(&Path) -> Result<(), String>` seam under
     `cfg`, faked in unit tests, real launches checked manually per OS.
-- Docs and version (decided 2026-12-26):
+- Docs and version:
   - Bump to 1.11.0 (`src/Cargo.toml`, `src/Cargo.lock`). README CLI/usage,
     user manual, expanded manual, specsheet section 8 "The Converter",
     regenerate the four `docs/*.md` HTML companions, CHANGELOG, handoff.
@@ -129,7 +129,7 @@ browser without leaving an `.html` file beside the source.
   - Cut and publish release v1.11.0 at the end via the normal flow: tests,
     fmt, clippy, verify-docs, tagged release, seven assets, releases/
     refresh, scripts exe refresh per the Binding Rule.
-- View-mode exit codes (decided 2026-12-26):
+- View-mode exit codes:
   - 0: every input converted and every browser-open call succeeded. Cleanup
     is best-effort and never changes the exit code.
   - 1: at least one conversion or open failed (conversion error, bad/missing
@@ -234,7 +234,7 @@ Phase 4 - Review scans (two read-only subagents in parallel, after G2/G3):
 - Gate G4: findings fixed or recorded as rejected; all checks green again
   (Windows + WSL).
 
-Phase 5 - Commit, CI, release v1.11.0 (main; go-ahead given for the cut):
+Phase 5 - Commit, CI, release v1.11.0 (main):
 - 5.1 Commit feature + docs + version on main; verify diff holds only
   intended tracked files (no plan file, no kanban, no machine facts).
 - 5.2 Push main; watch CI matrix (macOS job may need rerun when unassigned);
@@ -275,26 +275,7 @@ Phase 5 - Commit, CI, release v1.11.0 (main; go-ahead given for the cut):
 - Docs, companions, CHANGELOG updated; v1.11.0 released with seven assets;
   `releases/` and the scripts exe refreshed per the Binding Rule.
 
-## Outcome (2026-12-26)
+## Outcome
 
-- Implemented in `81f8bce` (view mode, 161 lib + 4 bin tests), documented and
-  bumped to 1.11.0 in `111eeae`, G4 fixes in `21decf6` (178 tests: 169 lib,
-  5 CLI unit, 4 integration in `src/tests/view_cli.rs`).
-- G4 scans: code scan and docs scan; source-folder conflict resolved as
-  exe-folder-first (a temporary view file sits beside the source only when the
-  exe itself is there); view paths are used as-is (no lossy trimming); view
-  candidate folders are absolutized before write/launch; failed-open deletion
-  uses the bounded retry; added launch timeout/arg tests, sweep dedupe proof,
-  mixed-failure tests, read-only exe folder fallback test, and CLI integration
-  tests. Docs updated incl. about pages and index.
-- Verified manually on Windows (usage 2, exit 1 cases, single file, 1.txt copy,
-  move/delete during TTL, stale sweep, 3-tab and 12-file cap 10/exit 1,
-  ACL-denied exe folder fallback, drag/drop and --view shortcut, silent
-  no-args) and in WSL Linux (xdg-open arg, read-only exe folder fallback to
-  OS temp).
-- CI run `52002523543` on `21decf6`: check and all five builds green first try
-  (macOS 1m15s), windows-installers green; Pages run `52002522522` success.
-- Release v1.11.0 published 2026-12-26 with seven assets, 7/7 verified,
-  `releases/` replaced (verify-release.py ALL PASS), scripts-folder exe
-  refreshed to the x64 asset (SHA-256 E5202669D167AC0532899B3ABE8944E46163BA114442D9015C0F378A445D0BE4,
-  FileVersion 1.11.0.0, smoke probe exit 0).
+View mode is implemented in `src/view/`, wired through `--view` and `1.txt`
+activation, and covered by unit and CLI integration tests.

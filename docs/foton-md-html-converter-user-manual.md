@@ -109,8 +109,7 @@ it sits beside the source only when the executable itself does.
 - Exit codes: 0 when every input converted and every browser open succeeded;
   1 when any conversion or open failed, the path is missing, not `.md`/`.txt`,
   an empty or unreadable folder, or a folder was cut at the 10-tab cap
-  (remaining inputs are still processed); 2 on a usage error. Normal-mode
-  conversion and exit codes are unchanged.
+  (remaining inputs are still processed); 2 on a usage error.
 
 ## The page it produces
 

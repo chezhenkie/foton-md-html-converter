@@ -678,7 +678,6 @@ Converts Markdown/text files into styled, self-contained HTML pages <strong>in t
 <li><strong>Geist and Geist Mono</strong> embedded as WOFF2 data URIs and <strong>responsive layout</strong></li>
 </ul>
 <p>Pages open in <strong>the OS mode, sans-serif type and the default theme names</strong> (harbor for dark, vercel for light); readers can adjust color, font, brightness, saturation, boldness and size via the toolbar. Boldness and size travel in the theme query and local links.</p>
-<div class="callout"><p><strong>v7 is the only current converter.</strong> v6 (old 3-toggle system) and earlier versions are obsolete.</p></div>
 <h3 id="hard-rule-output-placement">hard rule: output placement</h3>
 <p>In normal mode every generated <code>.html</code> file <strong>always</strong> lands in the same directory as its source file. There is <strong>no output-directory concept</strong> in v7 -- no separate or overridable output folder exists. Point the script at a file or a folder, and the HTML appears right next to the sources. View mode (<code>--view &lt;path&gt;</code>, or a plain <code>1.txt</code> beside the executable) is the one exception: it saves no page beside the source, instead writing temporary <code>foton-view-&lt;stem&gt;-&lt;pid&gt;-&lt;n&gt;.html</code> files in the executable folder (falling back to the OS temp folder, so a view file sits beside the source only when the executable itself does), opening them in the default browser and deleting them after about 20 seconds.</p>
 <h2 id="2-usage"><span class="num">2</span>2. Usage</h2>
@@ -711,7 +710,7 @@ foton-md-html-converter-x64 --view &lt;path&gt;</code></pre>
 <li><strong>View files:</strong> no saved page is written beside the source. Each page is written as <code>foton-view-&lt;stem&gt;-&lt;pid&gt;-&lt;n&gt;.html</code> in the executable folder; if that cannot be created, the same name is tried in the OS temp folder, so a view file sits beside the source only when the executable itself does. The sanitized stem keeps ASCII letters and digits (case preserved), <code>-</code> and <code>_</code>; every other character becomes <code>-</code>, dash runs collapse, ends are trimmed, length caps at 40 characters and an empty result becomes <code>note</code>. Files are plain, not hidden.</li>
 <li><strong>Lifetime:</strong> the same converter process stays alive for about 20 seconds after the last page is opened, then deletes the view files it wrote, retrying briefly if a file is locked and then giving up silently for a later sweep. Files whose browser open failed are deleted immediately; if nothing opened, nothing waits. Moving, renaming, dragging out or deleting a view file during the wait is fine: the converter treats its original path as already gone and never chases, recreates or reports it. Cleanup never changes the exit code.</li>
 <li><strong>Sweep:</strong> every conversion run, normal and view, sweeps leftover <code>foton-view-*.html</code> regular files older than 60 seconds from the executable folder and the OS temp folder, before conversion. It is non-recursive, skips symlinks and directories, is best-effort, and never touches fresh files or files with other names.</li>
-<li><strong>Exit codes:</strong> 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not <code>.md</code>/<code>.txt</code>, an empty or unreadable folder, or a folder was truncated by the 10-tab cap (remaining inputs still processed); 2 on a usage error. Normal-mode conversion and exit codes are unchanged.</li>
+<li><strong>Exit codes:</strong> 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not <code>.md</code>/<code>.txt</code>, an empty or unreadable folder, or a folder was truncated by the 10-tab cap (remaining inputs still processed); 2 on a usage error.</li>
 </ul>
 <h3 id="--target-path-rules"><code>--target</code> path rules</h3>
 <p><code>--target</code> accepts either a <strong>file</strong> or a <strong>folder</strong>:</p>
@@ -803,7 +802,7 @@ foton-md-html-converter-x64 --view C:\docs</code></pre>
 </tbody></table>
 <h2 id="8-rust-implementation"><span class="num">8</span>8. Rust Implementation</h2>
 <div class="rule"></div>
-<p>v7 is implemented in Rust. Same behavior as the original Python script, modular architecture, standalone binaries.</p>
+<p>v7 is implemented in Rust. Modular architecture, standalone binaries.</p>
 <h3 id="module-mapping">Module mapping</h3>
 <table><thead><tr><th>Rust module</th><th>Python equivalent</th><th>Contents</th></tr></thead><tbody>
 <tr><td><code>src/js/theme_engine.rs</code></td><td>Module 2 (THEME_ENGINE_JS)</td><td>ThemeEngine JS, typography vars</td></tr>
@@ -840,12 +839,9 @@ foton-md-html-converter-x64 --view C:\docs</code></pre>
 </tbody></table>
 <h3 id="current-status">Current status</h3>
 <ul>
-<li>Rust port complete and functional</li>
-<li>CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner (v1.9.2 and the v1.10.0 run shipped without a macOS binary; v1.10.1 and v1.10.2 included one)</li>
-<li>Conversion tested; output matches the original Python v7 behavior</li>
+<li>CI builds the five targets (Windows x64/ARM64, Linux x64/ARM64 musl, macOS ARM64); the macOS job can queue without a runner</li>
 <li>View mode (<code>--view</code> or a plain <code>1.txt</code> beside the executable) opens pages in the default browser from temporary view files with 20 s cleanup and a stale-file sweep on every conversion run</li>
-<li>The ASCII diagram feature and the <code>```svg</code> fence special case were removed;
-<code>```svg</code> blocks render as plain escaped code blocks like any other language</li>
+<li><code>```svg</code> blocks render as plain escaped code blocks like any other language</li>
 </ul>
 <h3 id="windows-exe-metadata">Windows exe metadata</h3>
 <p>The Windows <code>.exe</code> includes a VERSIONINFO resource that populates the Details tab in File Properties (company, product name, version, copyright, file description). This is a PE format feature -- Linux ELF binaries have no equivalent.</p>
