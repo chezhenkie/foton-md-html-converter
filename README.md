@@ -43,6 +43,16 @@ foton-md-html-converter-x64 --view C:\docs
 - Sweep: every conversion run, normal or view, removes leftover `foton-view-*.html` regular files older than 60 seconds from the executable folder and the OS temp folder, in those folders only, skipping symlinks and folders. Fresh files and files with other names are never touched.
 - Exit codes: 0 when every input converted and every browser open succeeded; 1 when any conversion or open failed, the path is missing, not `.md`/`.txt`, an empty or unreadable folder, or a folder was cut at the 10-tab cap (remaining inputs are still processed); 2 on a usage error.
 
+### View-mode shortcut (Windows)
+
+To open files in view mode from a shortcut without typing the flag:
+
+1. Right-click `foton-md-html-converter-x64.exe` and choose **Create shortcut** (Windows 11: **Show more options** > **Create shortcut**), or **Send to** > **Desktop (create shortcut)**; keep the shortcut on the desktop or anywhere convenient.
+2. Right-click the shortcut, choose **Properties**, and in the **Target** field append ` --view` after the quoted executable path, for example `"C:\path\to\foton-md-html-converter-x64.exe" --view`. Click **OK**.
+3. Drop a `.md`/`.txt` file or a folder onto the shortcut. Windows appends the dropped path after `--view`; the page opens in the default browser and no page is saved beside the source.
+
+Double-clicking the shortcut with no path is a usage error (exit 2). To open one fixed file or folder on double-click, append its quoted path after `--view` in the Target field.
+
 ## Themes
 
 Ten themes ship. Five are dark and five are light; dark opens on harbor and light on vercel. The page follows the OS `prefers-color-scheme` until the reader picks a mode or theme or opens a query naming a mode or theme.

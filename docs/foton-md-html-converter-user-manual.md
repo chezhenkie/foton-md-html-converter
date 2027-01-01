@@ -31,6 +31,24 @@ beside it, or onto a shortcut that carries `--view`, uses view mode instead:
 the page opens in your default browser and no saved page is left beside the source.
 View mode takes one path at a time, so drop one file or folder per run.
 
+## View-mode shortcut (Windows)
+
+A shortcut that carries `--view` in its Target opens dropped files in view
+mode:
+
+1. Right-click `foton-md-html-converter-x64.exe` and choose Create shortcut
+   (Windows 11: Show more options > Create shortcut), or Send to > Desktop
+   (create shortcut).
+2. Right-click the shortcut, choose Properties, and append ` --view` to the
+   Target field after the quoted executable path, for example
+   `"C:\path\to\foton-md-html-converter-x64.exe" --view`. Click OK.
+3. Drop one `.md`/`.txt` file or one folder onto the shortcut. The page opens
+   in the default browser and no saved page is left beside the source.
+
+Double-clicking the shortcut with no path is a usage error (exit 2). To open
+one fixed file or folder on double-click, add its quoted path after `--view`
+in the Target field.
+
 ## Double-click
 
 Double-clicking the exe converts every `.md` and `.txt` file in the current

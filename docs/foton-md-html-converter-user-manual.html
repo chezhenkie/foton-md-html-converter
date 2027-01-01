@@ -695,14 +695,31 @@ you want one.</li>
 <p>beside it, or onto a shortcut that carries <code>--view</code>, uses view mode instead:</p>
 <p>the page opens in your default browser and no saved page is left beside the source.</p>
 <p>View mode takes one path at a time, so drop one file or folder per run.</p>
-<h2 id="double-click"><span class="num">2</span>Double-click</h2>
+<h2 id="view-mode-shortcut-windows"><span class="num">2</span>View-mode shortcut (Windows)</h2>
+<div class="rule"></div>
+<p>A shortcut that carries <code>--view</code> in its Target opens dropped files in view</p>
+<p>mode:</p>
+<ol>
+<li>Right-click <code>foton-md-html-converter-x64.exe</code> and choose Create shortcut
+(Windows 11: Show more options &gt; Create shortcut), or Send to &gt; Desktop
+(create shortcut).</li>
+<li>Right-click the shortcut, choose Properties, and append <code> --view</code> to the
+Target field after the quoted executable path, for example
+<code>&quot;C:\path\to\foton-md-html-converter-x64.exe&quot; --view</code>. Click OK.</li>
+<li>Drop one <code>.md</code>/<code>.txt</code> file or one folder onto the shortcut. The page opens
+in the default browser and no saved page is left beside the source.</li>
+</ol>
+<p>Double-clicking the shortcut with no path is a usage error (exit 2). To open</p>
+<p>one fixed file or folder on double-click, add its quoted path after <code>--view</code></p>
+<p>in the Target field.</p>
+<h2 id="double-click"><span class="num">3</span>Double-click</h2>
 <div class="rule"></div>
 <p>Double-clicking the exe converts every <code>.md</code> and <code>.txt</code> file in the current</p>
 <p>folder, which Explorer sets to the folder holding the exe. Handy for keeping</p>
 <p>the exe in your documents folder and dropping fresh notes next to it. With</p>
 <p><code>1.txt</code> beside the exe, double-clicking starts view mode with no path, which</p>
 <p>is a usage error and exits 2 without converting anything.</p>
-<h2 id="command-line"><span class="num">3</span>Command line</h2>
+<h2 id="command-line"><span class="num">4</span>Command line</h2>
 <div class="rule"></div>
 <p>The Windows builds are windowless GUI programs: they open no console and print</p>
 <p>nothing in any mode. The Linux and macOS builds are normal terminal tools and</p>
@@ -768,7 +785,7 @@ folders. Fresh files and files with other names are never touched.</li>
 an empty or unreadable folder, or a folder was cut at the 10-tab cap
 (remaining inputs are still processed); 2 on a usage error.</li>
 </ul>
-<h2 id="the-page-it-produces"><span class="num">4</span>The page it produces</h2>
+<h2 id="the-page-it-produces"><span class="num">5</span>The page it produces</h2>
 <div class="rule"></div>
 <p>Open the generated <code>.html</code> file in any browser. A <code>#</code> heading that is the</p>
 <p>document&#39;s first non-empty line (after any front matter) becomes the page</p>
@@ -809,7 +826,7 @@ and heading weight while <code>h3</code>, <code>strong</code> and table headers 
 <p>only, plus the bold and size numbers and a small link marker used by the back</p>
 <p>button: each page uses its own palette values, so a project can retune its</p>
 <p>colors without breaking the choice, as long as the nine shared names stay.</p>
-<h2 id="shared-theme-names"><span class="num">5</span>Shared theme names</h2>
+<h2 id="shared-theme-names"><span class="num">6</span>Shared theme names</h2>
 <div class="rule"></div>
 <p>Pages from the <a href="https://github.com/chezhenkie/simpleflow-diagram-skill">simpleflow diagram skill</a></p>
 <p>use the same nine theme names. A link between a diagram page and a converted</p>
@@ -819,13 +836,13 @@ and heading weight while <code>h3</code>, <code>strong</code> and table headers 
 <p>the converter has a serif switch and sets running text, while a diagram page</p>
 <p>has no font control and carries cards and captions. The names stay the same;</p>
 <p>the six values and the two toolbars stay separate.</p>
-<h2 id="printing"><span class="num">6</span>Printing</h2>
+<h2 id="printing"><span class="num">7</span>Printing</h2>
 <div class="rule"></div>
 <p>Printing any theme hides the toolbar and resets the wrap padding inside a</p>
 <p>12mm page margin; colors and</p>
 <p>typography print as selected. To print a white sheet with black ink, pick</p>
 <p><code>print friendly</code>, which is the light theme <code>print</code>, like any other theme.</p>
-<h2 id="good-to-know"><span class="num">7</span>Good to know</h2>
+<h2 id="good-to-know"><span class="num">8</span>Good to know</h2>
 <div class="rule"></div>
 <ul>
 <li>Input formats: <code>.md</code> and <code>.txt</code> only, and only in the folder you point at;
